@@ -1,10 +1,31 @@
 {
-  "current_location": "Schriesheim, Deutschland",
+  "current_location": "Rhein-Neckar",
   "max_drive_hours": 3.5,
   "rider_profile": "Flowtrails, Naturtrails mit leichten bis mittleren Sprüngen, Tagestouren oder Wochenendtrip",
   "weeks": [
-    { "kw": "KW 10", "label": "März (Woche 1)", "status": "offen", "selected_area": null },
-    { "kw": "KW 11", "label": "März (Woche 2)", "status": "abgeschlossen", "selected_area": "Odenwald / Beerfelden" },
-    { "kw": "KW 12", "label": "März (Woche 3)", "status": "offen", "selected_area": null }
+    {
+      "kw": "KW 10",
+      "label": "März (Woche 1)",
+      "status": "offen",
+      "selected_area": null,
+      "rating": null,
+      "rating_note": ""
+    },
+    {
+      "kw": "KW 11",
+      "label": "März (Woche 2)",
+      "status": "abgeschlossen",
+      "selected_area": "Bikepark Beerfelden",
+      "rating": 5,
+      "rating_note": "Super Flow, gute Sprünge, entspannte Atmosphäre"
+    },
+    {
+      "kw": "KW 12",
+      "label": "März (Woche 3)",
+      "status": "abgeschlossen",
+      "selected_area": "Steiler, verblockter Naturtrail XY",
+      "rating": 2,
+      "rating_note": "Zu technisch, zu wenig Flow"
+    }
   ]
 }
