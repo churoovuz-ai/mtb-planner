@@ -1,3 +1,10 @@
-google-genai
-pydantic
-python-dotenv
+{
+  "current_location": "Schriesheim, Deutschland",
+  "max_drive_hours": 3.5,
+  "rider_profile": "Flowtrails, Naturtrails mit leichten bis mittleren Sprüngen, Tagestouren oder Wochenendtrip",
+  "weeks": [
+    { "kw": "KW 10", "label": "März (Woche 1)", "status": "offen", "selected_area": null },
+    { "kw": "KW 11", "label": "März (Woche 2)", "status": "abgeschlossen", "selected_area": "Odenwald / Beerfelden" },
+    { "kw": "KW 12", "label": "März (Woche 3)", "status": "offen", "selected_area": null }
+  ]
+}
