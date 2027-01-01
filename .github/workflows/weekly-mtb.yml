@@ -1,0 +1,41 @@
+name: Weekly MTB Agent
+
+on:
+  schedule:
+    # Jeden Donnerstag um 07:00 Uhr (CET/CEST)
+    - cron: "0 7 * * 4"
+      timezone: "Europe/Berlin"
+  # Erlaubt dir das manuelle Starten zum Testen im "Actions"-Tab
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  generate-suggestions:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Repository auschecken
+        uses: actions/checkout@v4
+
+      - name: Python einrichten
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Abhängigkeiten installieren
+        run: pip install -r requirements.txt
+
+      - name: MTB Agent ausführen
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python agent.py
+
+      - name: Neue Vorschläge committen & pushen
+        run: |
+          git config user.name "mtb-planner-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add data/suggestions.json
+          git diff --staged --quiet || git commit -m "chore: update weekly MTB suggestions"
+          git push
