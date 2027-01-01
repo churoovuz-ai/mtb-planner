@@ -1,0 +1,50 @@
+{
+  "generated_at": "2027-01-01T11:08:59.891678+00:00",
+  "based_on_location": "Rhein-Neckar",
+  "suggestions": [
+    {
+      "name": "Bikepark Winterberg",
+      "region": "Sauerland, Nordrhein-Westfalen",
+      "distanz_km": 240,
+      "schwierigkeit": "Flow bis mittelschwer",
+      "highlight": "Professionell geshapte Flow- und Jumpelines wie die Panoramatrail",
+      "saison_status": "März oft witterungsabhängig, offizielle Öffnung je nach Schneelage ab Mitte März",
+      "wetter_check": "Bei starkem Regen oder Restschnee können obere Abschnitte glatt sein",
+      "estimated_like_pct": 85,
+      "like_reason": "Passt perfekt zum gesuchten Mix aus viel Flow und guten Sprüngen, ähnlich wie Beerfelden."
+    },
+    {
+      "name": "Trailpark Bad Marienberg",
+      "region": "Westerwald, Rheinland-Pfalz",
+      "distanz_km": 160,
+      "schwierigkeit": "S0 bis S1 (leicht bis moderat)",
+      "highlight": "Feinste, naturnahe Flowtrails speziell für Mountainbiker angelegt",
+      "saison_status": "Im März gut befahrbar, sofern der Boden nach dem Frost nicht tiefgründig aufweicht",
+      "wetter_check": "Gute Drainage, trocknet nach Regenfällen relativ schnell ab",
+      "estimated_like_pct": 80,
+      "like_reason": "Bietet echten Naturtrail-Charakter mit hohem Flow-Faktor ohne extreme technische Verblockungen."
+    },
+    {
+      "name": "Trailcenter Rabenberg",
+      "region": "Erzgebirge, Sachsen",
+      "distanz_km": 340,
+      "schwierigkeit": "S1 mit leichten Sprüngen",
+      "highlight": "Abwechslungsreiche Singletracks und speziell angelegte Sektionen im Wald",
+      "saison_status": "März meist noch winterlich, aber untere Lagen oft schon schneefrei und fahrbar",
+      "wetter_check": "Nach Regenfällen oder Schneeschmelze stellenweise sehr nasse Passagen",
+      "estimated_like_pct": 72,
+      "like_reason": "Liegt an der Grenze der Anfahrtszeit, bietet aber erstklassigen Natur-Flow ohne Frustfaktor."
+    },
+    {
+      "name": "Flowtrail Stromberg",
+      "region": "Stromberg, Rheinland-Pfalz",
+      "distanz_km": 85,
+      "schwierigkeit": "S0–S1",
+      "highlight": "Der Klassiker mit dem 'No-Name-Trail' und 'Wild Hog'",
+      "saison_status": "Saisoneröffnung im März je nach Wetterlage, offizielle Streckenpflege ab Frühlingsbeginn",
+      "wetter_check": "Bei Dauerregen wird vom Befahren abgeraten, um die feinen Lines zu schonen",
+      "estimated_like_pct": 70,
+      "like_reason": "Nah gelegen und auf puren Flow ausgelegt, allerdings im März oft noch in der Winterpause."
+    }
+  ]
+}
