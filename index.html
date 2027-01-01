@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>MTB Saisonplaner</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans pb-16">
+
+  <!-- Header -->
+  <header class="sticky top-0 z-20 bg-slate-900/95 backdrop-blur border-b border-slate-800 px-4 py-4">
+    <div class="max-w-xl mx-auto flex items-center justify-between">
+      <div>
+        <h1 class="text-lg font-bold tracking-tight">MTB Saisonplaner</h1>
+        <p id="header-meta" class="text-xs text-slate-400">Lade Daten...</p>
+      </div>
+      <span class="text-xs font-medium px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+        März–Okt
+      </span>
+    </div>
+
+    <!-- Tabs -->
+    <div class="max-w-xl mx-auto grid grid-cols-2 gap-2 mt-3">
+      <button id="tab-suggestions" onclick="switchTab('suggestions')"
+        class="py-2 rounded-lg text-sm font-semibold bg-emerald-500 text-slate-950 transition">
+        Vorschläge
+      </button>
+      <button id="tab-plan" onclick="switchTab('plan')"
+        class="py-2 rounded-lg text-sm font-semibold bg-slate-800 text-slate-300 transition">
+        Saisonplan
+      </button>
+    </div>
+  </header>
+
+  <main class="max-w-xl mx-auto px-4 pt-4 space-y-4">
+
+    <!-- TAB 1: VORSCHLÄGE -->
+    <section id="view-suggestions" class="space-y-4">
+      <div id="suggestions-list" class="space-y-3"></div>
+    </section>
+
+    <!-- TAB 2: SAISONPLAN -->
+    <section id="view-plan" class="hidden space-y-4">
+
+      <!-- Standort & Profil -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+        <h2 class="text-sm font-semibold text-slate-200">Such-Einstellungen (ohne GPS)</h2>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Grobe Region / Großraum</label>
+          <input id="input-location" type="text" placeholder="z. B. Rhein-Neckar"
+            class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Max. Anfahrtszeit (Stunden)</label>
+          <input id="input-hours" type="number" step="0.5" min="0.5" max="10"
+            class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Fahrprofil</label>
+          <textarea id="input-profile" rows="2"
+            class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500"></textarea>
+        </div>
+        <div class="flex gap-2 pt-1">
+          <button onclick="copyPlanJson()"
+            class="flex-1 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm py-2.5 rounded-xl transition">
+            plan.json kopieren
+          </button>
+          <button onclick="resetLocalPlan()"
+            class="px-3 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs rounded-xl transition">
+            Zurücksetzen
+          </button>
+        </div>
+        <p id="copy-feedback" class="text-xs text-emerald-400 hidden text-center">
+          In die Zwischenablage kopiert! Auf GitHub in data/plan.json einfügen.
+        </p>
+      </div>
+
+      <!-- Wochenliste -->
+      <div id="weeks-list" class="space-y-3"></div>
+    </section>
+
+  </main>
+
+  <script>
+    const STORAGE_KEY = "mtb_planner_state_v1";
+    let planData = null;
+    let suggestionsData = null;
+
+    async function init() {
+      // 1. Suggestions laden
+      try {
+        const res = await fetch("./data/suggestions.json?t=" + Date.now());
+        if (res.ok) suggestionsData = await res.json();
+      } catch (e) {
+        console.warn("Konnte suggestions.json nicht laden:", e);
+      }
+
+      // 2. Plan laden (lokaler Stand hat Vorrang, sonst aus Repo)
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        try { planData = JSON.parse(saved); } catch (e) {}
+      }
+      if (!planData) {
+        try {
+          const res = await fetch("./data/plan.json?t=" + Date.now());
+          if (res.ok) planData = await res.json();
+        } catch (e) {
+          console.warn("Konnte plan.json nicht laden:", e);
+        }
+      }
+
+      // Fallback falls lokal ohne Server geöffnet
+      if (!planData) {
+        planData = {
+          current_location: "Rhein-Neckar",
+          max_drive_hours: 3.5,
+          rider_profile: "Flowtrails, Naturtrails mit leichten bis mittleren Sprüngen",
+          weeks: [
+            { kw: "KW 10", label: "März (Woche 1)", status: "offen", selected_area: null, rating: null, rating_note: "" }
+          ]
+        };
+      }
+
+      renderHeader();
+      renderSuggestions();
+      renderPlan();
+    }
+
+    function saveLocal() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(planData));
+      renderHeader();
+    }
+
+    function switchTab(tab) {
+      const isSug = tab === "suggestions";
+      document.getElementById("view-suggestions").classList.toggle("hidden", !isSug);
+      document.getElementById("view-plan").classList.toggle("hidden", isSug);
+      document.getElementById("tab-suggestions").className = isSug
+        ? "py-2 rounded-lg text-sm font-semibold bg-emerald-500 text-slate-950 transition"
+        : "py-2 rounded-lg text-sm font-semibold bg-slate-800 text-slate-300 transition";
+      document.getElementById("tab-plan").className = !isSug
+        ? "py-2 rounded-lg text-sm font-semibold bg-emerald-500 text-slate-950 transition"
+        : "py-2 rounded-lg text-sm font-semibold bg-slate-800 text-slate-300 transition";
+    }
+
+    function renderHeader() {
+      const loc = suggestionsData?.based_on_location || planData?.current_location || "-";
+      const dateStr = suggestionsData?.generated_at
+        ? new Date(suggestionsData.generated_at).toLocaleDateString("de-DE")
+        : "noch kein Lauf";
+      document.getElementById("header-meta").textContent = `Region: ${loc} · Stand: ${dateStr}`;
+    }
+
+    function renderSuggestions() {
+      const container = document.getElementById("suggestions-list");
+      container.innerHTML = "";
+
+      if (!suggestionsData || !suggestionsData.suggestions?.length) {
+        container.innerHTML = `
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 text-center text-sm text-slate-400">
+            Noch keine Vorschläge in <code>data/suggestions.json</code> gefunden.
+          </div>`;
+        return;
+      }
+
+      suggestionsData.suggestions.forEach((s) => {
+        const pct = s.estimated_like_pct ?? null;
+        const badgeColor = pct >= 80
+          ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/40"
+          : pct >= 60
+            ? "bg-amber-500/20 text-amber-300 border-amber-500/40"
+            : "bg-slate-800 text-slate-300 border-slate-700";
+
+        const card = document.createElement("article");
+        card.className = "bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2.5";
+        card.innerHTML = `
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h3 class="font-bold text-base text-white">${s.name}</h3>
+              <p class="text-xs text-slate-400">${s.region} · ~${s.distanz_km} km · ${s.schwierigkeit}</p>
+            </div>
+            ${pct !== null ? `<span class="shrink-0 text-xs font-bold px-2.5 py-1 rounded-full border ${badgeColor}">${pct}% Match</span>` : ""}
+          </div>
+          <p class="text-sm text-slate-200"><span class="text-slate-400">Highlight:</span> ${s.highlight}</p>
+          ${s.like_reason ? `<p class="text-xs text-emerald-400/90 italic">„${s.like_reason}“</p>` : ""}
+          <div class="grid grid-cols-1 gap-1.5 pt-1 text-xs text-slate-400 border-t border-slate-800/80">
+            <p><strong class="text-slate-300">Saison:</strong> ${s.saison_status}</p>
+            <p><strong class="text-slate-300">Wetter:</strong> ${s.wetter_check}</p>
+          </div>
+          <button onclick='assignToNextOpenWeek(${JSON.stringify(s.name).replace(/'/g, "&apos;")})'
+            class="w-full mt-2 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold rounded-xl transition">
+            Für nächste offene Woche übernehmen
+          </button>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function assignToNextOpenWeek(areaName) {
+      const openWeek = planData.weeks.find((w) => w.status === "offen");
+      if (!openWeek) {
+        alert("Keine offene Woche mehr vorhanden.");
+        return;
+      }
+      openWeek.selected_area = areaName;
+      saveLocal();
+      renderPlan();
+      switchTab("plan");
+    }
+
+    function renderPlan() {
+      const locInput = document.getElementById("input-location");
+      const hoursInput = document.getElementById("input-hours");
+      const profileInput = document.getElementById("input-profile");
+
+      locInput.value = planData.current_location || "";
+      hoursInput.value = planData.max_drive_hours ?? 3.5;
+      profileInput.value = planData.rider_profile || "";
+
+      locInput.oninput = (e) => { planData.current_location = e.target.value; saveLocal(); };
+      hoursInput.oninput = (e) => { planData.max_drive_hours = parseFloat(e.target.value) || 3; saveLocal(); };
+      profileInput.oninput = (e) => { planData.rider_profile = e.target.value; saveLocal(); };
+
+      const list = document.getElementById("weeks-list");
+      list.innerHTML = "";
+
+      planData.weeks.forEach((w, idx) => {
+        const done = w.status === "abgeschlossen";
+        const card = document.createElement("div");
+        card.className = `bg-slate-900 border rounded-2xl p-4 space-y-3 ${done ? "border-emerald-500/40" : "border-slate-800"}`;
+
+        const starsHtml = [1, 2, 3, 4, 5].map((star) => {
+          const active = (w.rating || 0) >= star;
+          return `<button onclick="setRating(${idx}, ${star})" class="text-2xl leading-none ${active ? "text-amber-400" : "text-slate-700"}">★</button>`;
+        }).join("");
+
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <span class="text-xs font-bold text-slate-400">${w.kw}</span>
+              <h3 class="text-sm font-semibold text-white">${w.label}</h3>
+            </div>
+            <button onclick="toggleStatus(${idx})"
+              class="px-3 py-1.5 rounded-full text-xs font-semibold transition ${done ? "bg-emerald-500 text-slate-950" : "bg-slate-800 text-slate-300"}">
+              ${done ? "Abgeschlossen ✓" : "Offen"}
+            </button>
+          </div>
+          <input type="text" placeholder="Geplantes / gefahrenes MTB-Gebiet"
+            value="${(w.selected_area || "").replace(/"/g, "&quot;")}"
+            oninput="updateArea(${idx}, this.value)"
+            class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500" />
+          <div class="flex items-center justify-between pt-1">
+            <span class="text-xs text-slate-400">Bewertung:</span>
+            <div class="flex gap-1">${starsHtml}</div>
+          </div>
+          <input type="text" placeholder="Kurze Notiz (z. B. Top Flow, zu matschig...)"
+            value="${(w.rating_note || "").replace(/"/g, "&quot;")}"
+            oninput="updateNote(${idx}, this.value)"
+            class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-emerald-500" />
+        `;
+        list.appendChild(card);
+      });
+    }
+
+    function toggleStatus(idx) {
+      planData.weeks[idx].status = planData.weeks[idx].status === "abgeschlossen" ? "offen" : "abgeschlossen";
+      saveLocal();
+      renderPlan();
+    }
+
+    function updateArea(idx, val) {
+      planData.weeks[idx].selected_area = val.trim() || null;
+      saveLocal();
+    }
+
+    function setRating(idx, star) {
+      planData.weeks[idx].rating = planData.weeks[idx].rating === star ? null : star;
+      saveLocal();
+      renderPlan();
+    }
+
+    function updateNote(idx, val) {
+      planData.weeks[idx].rating_note = val;
+      saveLocal();
+    }
+
+    async function copyPlanJson() {
+      const jsonStr = JSON.stringify(planData, null, 2);
+      await navigator.clipboard.writeText(jsonStr);
+      const fb = document.getElementById("copy-feedback");
+      fb.classList.remove("hidden");
+      setTimeout(() => fb.classList.add("hidden"), 4000);
+    }
+
+    function resetLocalPlan() {
+      localStorage.removeItem(STORAGE_KEY);
+      planData = null;
+      init();
+    }
+
+    init();
+  </script>
+</body>
+</html>
