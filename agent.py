@@ -142,7 +142,7 @@ VORGABEN:
         config=types.GenerateContentConfig(
             response_mime_type="application/json",
             response_schema=SuggestionsPayload,
-            tools=[types.Tool(google_search=types.GoogleSearch())],
+#            tools=[types.Tool(google_search=types.GoogleSearch())],
             temperature=0.4,
         ),
     )
