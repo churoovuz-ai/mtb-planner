@@ -99,7 +99,7 @@ def run_agent():
     profile = plan.get("rider_profile", {})
     target_week = get_target_week(plan)
 
-    model_name = meta.get("agent_model", "gemini-2.5-flash")
+    model_name = meta.get("agent_model", "gemini-3.5-flash-lite")
     override_loc = (os.getenv("OVERRIDE_LOCATION") or "").strip()
     base_location = override_loc or target_week.get("location") or meta.get("home_location", "Schriesheim")
     target_kw = int(target_week.get("kw", 0))
