@@ -101,8 +101,7 @@ def run_agent():
     if bike_pref == "Auto":
         bike_pref = profile.get("default_bike", "Beides")
     time_fit = target_week.get("time_fit", "Ganztag")
-
-base_location = os.getenv("OVERRIDE_LOCATION") or target_week.get("location") or meta.get("home_location", "Schriesheim")
+    base_location = os.getenv("OVERRIDE_LOCATION") or target_week.get("location") or meta.get("home_location", "Schriesheim")
     
     prompt = f"""
 Du bist ein erfahrener MTB-Tourenplaner. Schlage genau 4 konkrete, realistische und unterschiedliche MTB-Gebiete, Bikeparks oder Trail-Touren vor.
