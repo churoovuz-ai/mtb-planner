@@ -2,128 +2,148 @@ import json
 import os
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import List
-
-from dotenv import load_dotenv
+from typing import List, Literal, Optional
+from pydantic import BaseModel, Field
 from google import genai
 from google.genai import types
-from pydantic import BaseModel, Field
 
-load_dotenv()
+# ---------------------------------------------------------------------------
+# 1. Pydantic-Schema für Structured Output (exakt passend zu suggestions.json)
+# ---------------------------------------------------------------------------
 
-PLAN_PATH = Path("data/plan.json")
-SUGGESTIONS_PATH = Path("data/suggestions.json")
+class CruxSection(BaseModel):
+    name: str = Field(description="Name oder kurze Bezeichnung der Schlüsselstelle")
+    sts: str = Field(description="Singletrail-Skala, z. B. S1, S2 oder S3")
+    description: str = Field(description="Kurze Beschreibung, warum die Stelle knifflig ist und ob sie umfahrbar ist")
 
-
-# --- 1. Erweitertes Data Model für Structured Output ---
 class TrailSuggestion(BaseModel):
-    name: str = Field(description="Name des MTB-Gebiets, Bikeparks oder Trailcenters")
-    region: str = Field(description="Region / Bundesland / Land")
-    distanz_km: int = Field(description="Ungefähre Fahrtstrecke in km ab aktuellem Standort")
-    schwierigkeit: str = Field(description="z.B. S1–S2, Flow bis leicht technisch")
-    highlight: str = Field(description="Konkreter Trail-Tipp oder Besonderheit des Gebiets")
-    saison_status: str = Field(description="Hinweis zur Öffnungszeit/Machbarkeit im jeweiligen Monat")
-    wetter_check: str = Field(description="Worauf man bei Regen/Wetter hier achten sollte")
-    estimated_like_pct: int = Field(
-        ge=0,
-        le=100,
-        description="Geschätzte Wahrscheinlichkeit in %, wie gut das Gebiet dem Fahrer gefällt (0-100)",
-    )
-    like_reason: str = Field(
-        description="Kurze Begründung (1 Satz), warum dieser Match-Score basierend auf bisherigen Bewertungen vergeben wurde"
-    )
+    id: str = Field(description="Eindeutige ID, z. B. sug-kw13-1")
+    name: str = Field(description="Name des Bikeparks, Flowtrails oder der MTB-Tour")
+    region: str = Field(description="Region, z. B. Odenwald, Pfälzerwald, Hunsrück")
+    start_point: str = Field(description="Konkreter Parkplatz oder Startpunkt")
+    drive_minutes: int = Field(description="Ungefähre Fahrzeit in Minuten ab dem Basis-Standort")
+    distance_km: float = Field(description="Streckenlänge in km (bei Bikeparks typische Tagesrunden-Schätzung)")
+    elevation_m: int = Field(description="Höhenmeter bergauf (selbst zu treten)")
+    ascent_type: str = Field(description="z. B. 'selbst treten', 'Schlepplift', 'Gondel', 'Shuttle'")
+    difficulty: str = Field(description="Lesbare Einstufung, z. B. 'Mittel (S1–S2)'")
+    sts_max: str = Field(description="Maximale Singletrail-Skala, z. B. S2")
+    trail_styles: List[str] = Field(description="Passende Tags aus: Flowtrails, Enduro, Bikepark, Sprünge, Alpin, Technisch")
+    crux_sections: List[CruxSection] = Field(description="1 bis 2 kniffligste Stellen der Tour/des Gebiets")
+    highlight: str = Field(description="Was die Tour/das Gebiet besonders macht (1-2 prägnante Sätze)")
+    weather_check: str = Field(description="Kurzer saisonaler/wetterbezogener Hinweis für die Zielwoche")
+    soil_condition: str = Field(description="Bodenbeschaffenheit und Verhalten bei Nässe")
+    bike_recommendation: Literal["Bio-MTB", "E-MTB"] = Field(description="Empfohlenes Bike")
+    time_fit: Literal["Halbtag", "Ganztag", "Wochenend-Trip"] = Field(description="Passender Zeitaufwand")
+    match_reason: str = Field(description="Kurze Begründung, warum dieser Vorschlag zum rider_profile und der KW passt")
 
-
-class WeeklyPlanOutput(BaseModel):
+class SuggestionsPayload(BaseModel):
     generated_at: str
-    based_on_location: str
+    target_kw: int
+    base_location: str
     suggestions: List[TrailSuggestion]
 
+# ---------------------------------------------------------------------------
+# 2. Hilfsfunktionen zum Laden & Ermitteln der Zielwoche
+# ---------------------------------------------------------------------------
 
-# --- 2. Hilfsfunktionen ---
+PLAN_PATH = Path("plan.json")
+SUGGESTIONS_PATH = Path("suggestions.json")
+
 def load_plan() -> dict:
     if not PLAN_PATH.exists():
-        raise FileNotFoundError(f"{PLAN_PATH} wurde nicht gefunden.")
-    with PLAN_PATH.open("r", encoding="utf-8") as f:
-        return json.load(f)
+        raise FileNotFoundError(f"{PLAN_PATH} nicht gefunden. Bitte zuerst aus der Web-App exportieren.")
+    return json.loads(PLAN_PATH.read_text(encoding="utf-8"))
 
-
-def build_rating_context(weeks: list) -> str:
-    rated = [w for w in weeks if w.get("selected_area") and w.get("rating") is not None]
-    if not rated:
-        return "Noch keine bisherigen Bewertungen vorhanden. Orientiere dich nur am Fahrerprofil."
-
-    lines = []
-    for w in rated:
-        note = f" – Notiz: {w['rating_note']}" if w.get("rating_note") else ""
-        lines.append(f"- {w['selected_area']}: {w['rating']}/5 Sterne{note}")
-    return "\n".join(lines)
-
-
-# --- 3. Hauptlogik ---
-def run_agent() -> None:
-    api_key = os.getenv("GEMINI_API_KEY")
-    if not api_key:
-        raise ValueError("GEMINI_API_KEY fehlt!")
-
-    plan = load_plan()
-    location = plan.get("current_location", "Rhein-Neckar")
-    max_hours = plan.get("max_drive_hours", 3)
-    profile = plan.get("rider_profile", "Flowtrails und mittlere Trails")
+def get_target_week(plan: dict) -> dict:
+    """
+    Prüft zuerst die Umgebungsvariable TARGET_KW (z. B. aus GitHub Actions workflow_dispatch).
+    Andernfalls wird die erste offene, nicht archivierte Woche genommen.
+    """
+    env_kw = os.getenv("TARGET_KW")
     weeks = plan.get("weeks", [])
 
-    open_weeks = [w for w in weeks if w.get("status") == "offen"]
-    if not open_weeks:
-        print("Keine offenen Wochen in plan.json gefunden.")
-        return
+    if env_kw:
+        for w in weeks:
+            if str(w.get("kw")) == str(env_kw).strip():
+                return w
 
-    next_weeks_str = ", ".join(f"{w['kw']} ({w['label']})" for w in open_weeks[:3])
-    rating_history = build_rating_context(weeks)
+    for w in weeks:
+        if not w.get("archived", False) and w.get("status") == "offen":
+            return w
+
+    # Fallback: letzte Woche oder Dummy
+    return {
+        "kw": int(env_kw) if env_kw else datetime.now().isocalendar().week,
+        "date_range": "Aktuelle Planung",
+        "location": plan.get("meta", {}).get("home_location", "Schriesheim"),
+        "bike": "Auto",
+        "time_fit": "Ganztag",
+    }
+
+# ---------------------------------------------------------------------------
+# 3. Agent-Lauf mit Gemini API
+# ---------------------------------------------------------------------------
+
+def run_agent():
+    api_key = os.getenv("GEMINI_API_KEY")
+    if not api_key:
+        raise ValueError("GEMINI_API_KEY fehlt in den Umgebungsvariablen / .env")
+
+    plan = load_plan()
+    meta = plan.get("meta", {})
+    profile = plan.get("rider_profile", {})
+    target_week = get_target_week(plan)
+
+    model_name = meta.get("agent_model", "gemini-2.5-flash")
+    base_location = target_week.get("location") or meta.get("home_location", "Schriesheim")
+    target_kw = int(target_week.get("kw", 0))
+    bike_pref = target_week.get("bike", "Auto")
+    if bike_pref == "Auto":
+        bike_pref = profile.get("default_bike", "Beides")
+    time_fit = target_week.get("time_fit", "Ganztag")
 
     prompt = f"""
-    Du bist ein erfahrener Mountainbike-Guide und Empfehlungs-Agent.
-    Aktuelle Region: {location}.
-    Maximale Anfahrtszeit: ca. {max_hours} Stunden mit dem Auto.
-    Allgemeines Fahrerprofil: {profile}.
-    Nächste offene Planungswochen: {next_weeks_str}.
+Du bist ein erfahrener MTB-Tourenplaner. Schlage genau 4 konkrete, realistische und unterschiedliche MTB-Gebiete, Bikeparks oder Trail-Touren vor.
 
-    Bisherige Bewertungen des Fahrers (1 = schlecht, 5 = top):
-    {rating_history}
+ZIELWOCHE:
+- Kalenderwoche: KW {target_kw} ({target_week.get("date_range", "")})
+- Basis-Standort: {base_location}
+- Gewünschtes Bike: {bike_pref}
+- Verfügbare Zeit: {time_fit}
 
-    Aufgabe:
-    1. Schlage 3 bis 4 konkrete, unterschiedliche MTB-Gebiete in der Umgebung vor,
-       die saisonal passend sind.
-    2. Bevorzuge Gebiete, die den hoch bewerteten Gebieten (4-5 Sterne) ähnlich sind,
-       und vermeide Charakteristiken aus niedrig bewerteten Gebieten (1-2 Sterne).
-    3. Berechne für jeden Vorschlag einen realistischen 'estimated_like_pct' (0–100 %).
-       Ohne viele Bewertungen halte die Werte eher konservativ (z. B. 60–85 %).
-    4. Sortiere die Vorschläge absteigend nach 'estimated_like_pct'.
-    """
+RIDER-PROFILE:
+- Max. Fahrzeit ab Standort: {profile.get("max_drive_minutes", 90)} Minuten
+- Max. Höhenmeter (selbst zu treten): {profile.get("max_elevation_m", 1200)} hm
+- Bevorzugte Trail-Stile: {", ".join(profile.get("trail_styles", ["Flowtrails", "Enduro"]))}
+- Zusätzlicher Kontext: {profile.get("extra_notes", "")}
+
+VORGABEN:
+- Halte die maximale Fahrzeit von {profile.get("max_drive_minutes", 90)} Minuten nach Möglichkeit ein (bei "Wochenend-Trip" darf sie etwas länger sein).
+- Gib bei jeder Tour realistische Werte für `distance_km`, `elevation_m`, `ascent_type` und 1-2 echte `crux_sections` (kniffligste Stellen) an.
+- `id` muss eindeutig sein (z. B. `sug-kw{target_kw}-1` bis `sug-kw{target_kw}-4`).
+- `generated_at` auf den aktuellen ISO-Zeitstempel setzen: {datetime.now(timezone.utc).astimezone().isoformat()}
+- `target_kw` = {target_kw}, `base_location` = "{base_location}".
+- Schreibe alles auf Deutsch.
+"""
 
     client = genai.Client(api_key=api_key)
     response = client.models.generate_content(
-        model="gemini-3.5-flash-lite",
+        model=model_name,
         contents=prompt,
         config=types.GenerateContentConfig(
             response_mime_type="application/json",
-            response_schema=WeeklyPlanOutput,
-            temperature=0.4,
+            response_schema=SuggestionsPayload,
+            temperature=0.7,
         ),
     )
 
-    result = json.loads(response.text)
-    result["generated_at"] = datetime.now(timezone.utc).isoformat()
-    result["based_on_location"] = location
-
-    # Sicherheitshalber auch im Code nochmal absteigend sortieren
-    result["suggestions"].sort(key=lambda x: x["estimated_like_pct"], reverse=True)
-
-    SUGGESTIONS_PATH.parent.mkdir(parents=True, exist_ok=True)
-    with SUGGESTIONS_PATH.open("w", encoding="utf-8") as f:
-        json.dump(result, f, indent=2, ensure_ascii=False)
-
-    print(f"Erfolgreich gespeichert in {SUGGESTIONS_PATH}.")
-
+    # Validiertes JSON parsen und sauber speichern
+    data = json.loads(response.text)
+    SUGGESTIONS_PATH.write_text(
+        json.dumps(data, indent=2, ensure_ascii=False),
+        encoding="utf-8",
+    )
+    print(f"Erfolgreich {len(data.get('suggestions', []))} Vorschläge für KW {target_kw} in {SUGGESTIONS_PATH} gespeichert.")
 
 if __name__ == "__main__":
     run_agent()
