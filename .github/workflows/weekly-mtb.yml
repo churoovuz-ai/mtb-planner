@@ -2,19 +2,25 @@ name: Weekly MTB Agent
 
 on:
   schedule:
-    # Jeden Donnerstag um 07:00 Uhr (CET/CEST)
-    - cron: "0 7 * * 4"
-      timezone: "Europe/Berlin"
-  # Erlaubt dir das manuelle Starten zum Testen im "Actions"-Tab
+    - cron: '0 7 * * 4' # Jeden Donnerstag um 07:00 Uhr
+      timezone: 'Europe/Berlin'
   workflow_dispatch:
+    inputs:
+      target_kw:
+        description: 'Ziel-Kalenderwoche (z. B. 19)'
+        required: false
+        type: string
+      location:
+        description: 'Standort überschreiben (z. B. Maria Alm)'
+        required: false
+        type: string
 
 permissions:
   contents: write
 
 jobs:
-  generate-suggestions:
+  run-agent:
     runs-on: ubuntu-latest
-
     steps:
       - name: Repository auschecken
         uses: actions/checkout@v4
@@ -22,20 +28,28 @@ jobs:
       - name: Python einrichten
         uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: '3.12'
 
       - name: Abhängigkeiten installieren
-        run: pip install -r requirements.txt
+        run: |
+          pip install --upgrade pip
+          pip install google-genai pydantic
 
       - name: MTB Agent ausführen
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          TARGET_KW: ${{ inputs.target_kw }}
+          OVERRIDE_LOCATION: ${{ inputs.location }}
         run: python agent.py
 
-      - name: Neue Vorschläge committen & pushen
+      - name: Neue suggestions.json committen & pushen
         run: |
-          git config user.name "mtb-planner-bot"
-          git config user.email "bot@users.noreply.github.com"
-          git add data/suggestions.json
-          git diff --staged --quiet || git commit -m "chore: update weekly MTB suggestions"
-          git push
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add suggestions.json
+          if git diff --staged --quiet; then
+            echo "Keine Änderungen an suggestions.json."
+          else
+            git commit -m "chore: update MTB suggestions (KW ${{ inputs.target_kw || 'auto' }})"
+            git push
+          fi
