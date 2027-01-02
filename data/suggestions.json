@@ -1,50 +1,59 @@
 {
-  "generated_at": "2027-01-01T11:08:59.891678+00:00",
-  "based_on_location": "Rhein-Neckar",
+  "generated_at": "2027-03-25T07:00:00+01:00",
+  "target_kw": 13,
+  "base_location": "Schriesheim",
   "suggestions": [
     {
-      "name": "Bikepark Winterberg",
-      "region": "Sauerland, Nordrhein-Westfalen",
-      "distanz_km": 240,
-      "schwierigkeit": "Flow bis mittelschwer",
-      "highlight": "Professionell geshapte Flow- und Jumpelines wie die Panoramatrail",
-      "saison_status": "März oft witterungsabhängig, offizielle Öffnung je nach Schneelage ab Mitte März",
-      "wetter_check": "Bei starkem Regen oder Restschnee können obere Abschnitte glatt sein",
-      "estimated_like_pct": 85,
-      "like_reason": "Passt perfekt zum gesuchten Mix aus viel Flow und guten Sprüngen, ähnlich wie Beerfelden."
+      "id": "sug-1",
+      "name": "Bikepark Beerfelden",
+      "region": "Odenwald",
+      "start_point": "Parkplatz Bikepark Beerfelden",
+      "drive_minutes": 45,
+      "distance_km": 18.0,
+      "elevation_m": 150,
+      "ascent_type": "Schlepplift",
+      "difficulty": "Mittel (S1–S2)",
+      "sts_max": "S2",
+      "trail_styles": ["Bikepark", "Flowtrails", "Sprünge"],
+      "crux_sections": [
+        {
+          "name": "Steilstück Black Wall",
+          "sts": "S2",
+          "description": "Kurze, ausgefahrene Wurzel- und Steinkante mit enger Anfahrt."
+        }
+      ],
+      "highlight": "7 abwechslungsreiche Lines mit Schlepplift – ideal zum Eingrooven oder für viele Abfahrten.",
+      "weather_check": "Trocken, leicht bewölkt, ca. 14 °C",
+      "soil_condition": "Waldboden, nach leichtem Regen meist griffig.",
+      "bike_recommendation": "Bio-MTB",
+      "time_fit": "Halbtag",
+      "match_reason": "Unter 60 Min. Fahrzeit ab Schriesheim, passt ideal zu deinem Halbtag-Fenster."
     },
     {
-      "name": "Trailpark Bad Marienberg",
-      "region": "Westerwald, Rheinland-Pfalz",
-      "distanz_km": 160,
-      "schwierigkeit": "S0 bis S1 (leicht bis moderat)",
-      "highlight": "Feinste, naturnahe Flowtrails speziell für Mountainbiker angelegt",
-      "saison_status": "Im März gut befahrbar, sofern der Boden nach dem Frost nicht tiefgründig aufweicht",
-      "wetter_check": "Gute Drainage, trocknet nach Regenfällen relativ schnell ab",
-      "estimated_like_pct": 80,
-      "like_reason": "Bietet echten Naturtrail-Charakter mit hohem Flow-Faktor ohne extreme technische Verblockungen."
-    },
-    {
-      "name": "Trailcenter Rabenberg",
-      "region": "Erzgebirge, Sachsen",
-      "distanz_km": 340,
-      "schwierigkeit": "S1 mit leichten Sprüngen",
-      "highlight": "Abwechslungsreiche Singletracks und speziell angelegte Sektionen im Wald",
-      "saison_status": "März meist noch winterlich, aber untere Lagen oft schon schneefrei und fahrbar",
-      "wetter_check": "Nach Regenfällen oder Schneeschmelze stellenweise sehr nasse Passagen",
-      "estimated_like_pct": 72,
-      "like_reason": "Liegt an der Grenze der Anfahrtszeit, bietet aber erstklassigen Natur-Flow ohne Frustfaktor."
-    },
-    {
+      "id": "sug-2",
       "name": "Flowtrail Stromberg",
-      "region": "Stromberg, Rheinland-Pfalz",
-      "distanz_km": 85,
-      "schwierigkeit": "S0–S1",
-      "highlight": "Der Klassiker mit dem 'No-Name-Trail' und 'Wild Hog'",
-      "saison_status": "Saisoneröffnung im März je nach Wetterlage, offizielle Streckenpflege ab Frühlingsbeginn",
-      "wetter_check": "Bei Dauerregen wird vom Befahren abgeraten, um die feinen Lines zu schonen",
-      "estimated_like_pct": 70,
-      "like_reason": "Nah gelegen und auf puren Flow ausgelegt, allerdings im März oft noch in der Winterpause."
+      "region": "Hunsrück",
+      "start_point": "Wanderparkplatz Stromberg",
+      "drive_minutes": 75,
+      "distance_km": 22.5,
+      "elevation_m": 620,
+      "ascent_type": "selbst treten",
+      "difficulty": "Leicht–Mittel (S1–S2)",
+      "sts_max": "S2",
+      "trail_styles": ["Flowtrails", "Sprünge"],
+      "crux_sections": [
+        {
+          "name": "No-Jokes-Line Drops",
+          "sts": "S2",
+          "description": "Aufeinanderfolgende Holzdrops und Steinfelder; alle Hindernisse sind umfahrbar (Chickenway)."
+        }
+      ],
+      "highlight": "Wildhog- und No-Jokes-Lines mit top geshapten Anliegern, Tables und Wellen.",
+      "weather_check": "Sonnig, griffiger Boden, ca. 17 °C",
+      "soil_condition": "Geschotterte Flow-Abschnitte, bei starkem Regen gesperrt (Trailstatus prüfen).",
+      "bike_recommendation": "Bio-MTB",
+      "time_fit": "Ganztag",
+      "match_reason": "Liegt innerhalb deiner 90-Min.-Grenze und trifft deine Flowtrail-/Sprung-Präferenz."
     }
   ]
 }
