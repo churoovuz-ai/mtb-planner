@@ -52,7 +52,7 @@ SUGGESTIONS_PATH = Path("suggestions.json")
 def load_plan() -> dict:
     if not PLAN_PATH.exists():
         return {
-            "meta": {"home_location": "Schriesheim", "agent_model": "gemini-2.5-flash"},
+            "meta": {"home_location": "Schriesheim", "agent_model": "gemini-3.5-flash-lite"},
             "rider_profile": {
                 "default_bike": "Beides",
                 "max_drive_minutes": 90,
