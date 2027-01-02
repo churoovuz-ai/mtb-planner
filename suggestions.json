@@ -1,0 +1,124 @@
+{
+  "generated_at": "2027-01-02T14:58:31.486469+00:00",
+  "target_kw": 9,
+  "base_location": "Schriesheim",
+  "suggestions": [
+    {
+      "id": "sug-kw9-1",
+      "name": "Bikepark Beerfelden",
+      "region": "Odenwald",
+      "start_point": "Parkplatz Bikepark Beerfelden",
+      "drive_minutes": 55,
+      "distance_km": 25.0,
+      "elevation_m": 400,
+      "ascent_type": "Schlepplift",
+      "difficulty": "Mittel (S1–S2)",
+      "sts_max": "S2",
+      "trail_styles": [
+        "Bikepark",
+        "Flowtrails",
+        "Sprünge"
+      ],
+      "crux_sections": [
+        {
+          "name": "Roadgap-Linie im Freeride",
+          "sts": "S2",
+          "description": "Ein gut geshapter Sprung mit optischer Hürde, der jedoch über eine Chickenway-Spur komplett umfahrbar ist."
+        }
+      ],
+      "highlight": "Der Bikepark Beerfelden öffnet bei mildem Frühlingswetter oft schon früh im Jahr und bietet perfekt geshapte Lines mit hohem Fun-Faktor.",
+      "weather_check": "In KW 9 wetterabhängig; bei starkem Frost oder Schnee bleibt der Park geschlossen, im Frühling oft trocken.",
+      "soil_condition": "Waldboden, der bei Regen schlammig wird, aber durch Sandanteile in den Kurven schnell abtrocknet.",
+      "bike_recommendation": "Bio-MTB",
+      "time_fit": "Ganztag",
+      "match_reason": "Liegt nah an Schriesheim, bietet Liftunterstützung und bedient genau die Vorlieben für Sprünge und Bikepark-Abfahrten."
+    },
+    {
+      "id": "sug-kw9-2",
+      "name": "Königsstuhl-Trails Heidelberg",
+      "region": "Rhein-Neckar / Odenwald",
+      "start_point": "Molkenkur Heidelberg",
+      "drive_minutes": 25,
+      "distance_km": 30.0,
+      "elevation_m": 950,
+      "ascent_type": "selbst treten",
+      "difficulty": "Mittel bis Schwer (S2)",
+      "sts_max": "S2",
+      "trail_styles": [
+        "Enduro",
+        "Technisch"
+      ],
+      "crux_sections": [
+        {
+          "name": "Felsenmeer-Trailabschnitt",
+          "sts": "S2",
+          "description": "Steile Passage mit vielen groben Wurzeln und ausgewaschenen Naturstufen. Nicht umfahrbar, erfordert saubere Linienwahl."
+        }
+      ],
+      "highlight": "Direkt vor der Haustür von Schriesheim gelegen, bieten die Hänge des Königsstuhls anspruchsvolle Naturtrails mit tollem Blick auf das Rheintal.",
+      "weather_check": "In KW 9 oft gut fahrbar, solange es nicht in den höheren Lagen friert oder schneit.",
+      "soil_condition": "Typischer Granit- und Sandsteinverwitterungsboden, der nach Regenfällen schnell abtrocknet.",
+      "bike_recommendation": "E-MTB",
+      "time_fit": "Ganztag",
+      "match_reason": "Perfekte Erreichbarkeit ab Schriesheim, ideal für eine ausgiebige Enduro-Runde mit knackigen Anstiegen."
+    },
+    {
+      "id": "sug-kw9-3",
+      "name": "Kalmit-Trailrunde Neustadt",
+      "region": "Pfälzerwald",
+      "start_point": "Wachenheim Wanderparkplatz",
+      "drive_minutes": 40,
+      "distance_km": 35.0,
+      "elevation_m": 1100,
+      "ascent_type": "selbst treten",
+      "difficulty": "Schwer (S2)",
+      "sts_max": "S2",
+      "trail_styles": [
+        "Enduro",
+        "Technisch"
+      ],
+      "crux_sections": [
+        {
+          "name": "Sandstein-Treppen am Wachtenburg-Zubringer",
+          "sts": "S2",
+          "description": "Verblockte Naturtreppen aus Sandstein, die bei Nässe extrem glatt werden."
+        }
+      ],
+      "highlight": "Der Pfälzerwald ist für seine felsigen, flowigen und ganzjährig fahrbaren Singletrails weltberühmt.",
+      "weather_check": "Dank des milderen pfälzischen Klimas meist auch in KW 9 sehr gut fahrbar.",
+      "soil_condition": "Sehr sandiger Boden, der selbst nach starkem Regen exzellenten Grip bietet und kaum verschlammt.",
+      "bike_recommendation": "Bio-MTB",
+      "time_fit": "Ganztag",
+      "match_reason": "Bietet erstklassige Enduro-Abfahrten innerhalb des 90-Minuten-Radius und bleibt unter dem Höhenmeter-Limit."
+    },
+    {
+      "id": "sug-kw9-4",
+      "name": "Bad Herrenalb Tour via Teufelsmühle",
+      "region": "Nordschwarzwald",
+      "start_point": "Bad Herrenalb Bahnhof",
+      "drive_minutes": 60,
+      "distance_km": 38.0,
+      "elevation_m": 1150,
+      "ascent_type": "selbst treten",
+      "difficulty": "Schwer (S2)",
+      "sts_max": "S2",
+      "trail_styles": [
+        "Enduro",
+        "Alpin"
+      ],
+      "crux_sections": [
+        {
+          "name": "Griesbacher Felsenpfad",
+          "sts": "S2",
+          "description": "Schmaler, exponierter Hangtrail mit einigen felsigen Stufen und Spitzkehren."
+        }
+      ],
+      "highlight": "Abwechslungsreiche Tour im Nordschwarzwald mit langen, flowigen Abfahrten und alpinem Charakter.",
+      "weather_check": "In KW 9 muss in höheren Lagen noch mit Schneeresten gerechnet werden; am besten die Sonnenseiten wählen.",
+      "soil_condition": "Mischung aus Waldboden und felsigem Untergrund, bei Nässe stellenweise rutschig durch loses Laub.",
+      "bike_recommendation": "E-MTB",
+      "time_fit": "Ganztag",
+      "match_reason": "Erfüllt die Kriterien für eine anspruchsvolle Ganztagestour mit tollem Panorama knapp an der 90-Minuten-Grenze."
+    }
+  ]
+}
