@@ -59,4 +59,1138 @@
     .swipe-bg.unarchive-bg {
       background: linear-gradient(90deg, #1a1a1a 0%, #0d3320 60%, #00c853 100%);
     }
-    .swipe-card { position: relative; z-index: 
+    .swipe-card { position: relative; z-index: 2; touch-action: pan-y; will-change: transform; user-select: none; }
+    .swipe-card.dragging { transition: none !important; }
+    .swipe-card.snap-back { transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1); }
+    .progress-ring-circle { transition: stroke-dashoffset 0.5s ease; transform: rotate(-90deg); transform-origin: 50% 50%; }
+    @keyframes stravaPulse {
+      0% { box-shadow: 0 0 0 0 rgba(252, 76, 2, 0.65); }
+      70% { box-shadow: 0 0 0 10px rgba(252, 76, 2, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(252, 76, 2, 0); }
+    }
+    .highlight-pulse { animation: stravaPulse 1.4s ease-out 2; border-color: #FC4C02 !important; }
+    .pb-nav { padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px)); }
+    .bottom-nav-safe { padding-bottom: env(safe-area-inset-bottom, 0px); }
+  </style>
+</head>
+<body class="min-h-screen bg-strava-bg text-white antialiased">
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 hidden pointer-events-none transition-all duration-200 opacity-0 -translate-y-2">
+    <div class="flex items-center gap-2 px-4 py-2.5 rounded-full bg-strava-surface border border-strava-borderLight shadow-2xl text-xs font-semibold text-white whitespace-nowrap">
+      <span id="toast-dot" class="w-2 h-2 rounded-full bg-strava-orange"></span>
+      <span id="toast-text">Gespeichert</span>
+    </div>
+  </div>
+
+  <!-- Reset Confirmation Modal -->
+  <div id="reset-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+    <div class="bg-strava-card border border-strava-border rounded-2xl max-w-sm w-full p-5 shadow-2xl">
+      <h3 class="text-base font-extrabold text-white mb-1.5">Alle Daten zurücksetzen?</h3>
+      <p class="text-xs text-zinc-400 leading-relaxed mb-5">
+        Alle Wochen, Archiv-Einträge, Notizen und dein <code class="text-zinc-200">rider_profile</code> werden lokal aus diesem Browser gelöscht.
+      </p>
+      <div class="flex items-center justify-end gap-2.5">
+        <button id="cancel-reset-btn" type="button" class="px-4 py-2 text-xs font-bold text-zinc-200 bg-strava-surface border border-strava-border rounded-xl hover:bg-zinc-800 transition">Abbrechen</button>
+        <button id="confirm-reset-btn" type="button" class="px-4 py-2 text-xs font-bold text-white bg-red-600 rounded-xl hover:bg-red-700 transition">Zurücksetzen</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hidden file inputs -->
+  <input id="suggestions-file-input" type="file" accept=".json,application/json" class="hidden" />
+  <input id="plan-file-input" type="file" accept=".json,application/json" class="hidden" />
+
+  <!-- Top Sticky Header -->
+  <header class="sticky top-0 z-30 bg-black/95 backdrop-blur-md border-b border-strava-border">
+    <div class="max-w-3xl mx-auto px-4 h-14 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-8 h-8 rounded-lg bg-strava-orange flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 18L9 7l4 6 3-4 5 9H3z"></path>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-white truncate">MTB Season</h1>
+          <p class="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">Mär – Okt • KW 9–44</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="archive-toggle-btn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-full border border-strava-border bg-strava-card text-zinc-300 hover:border-strava-borderLight transition">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="21 8 21 21 3 21 3 8"></polyline>
+            <rect x="1" y="3" width="22" height="5"></rect>
+            <line x1="10" y1="12" x2="14" y2="12"></line>
+          </svg>
+          <span>Archiv</span>
+          <span id="archive-count-badge" class="px-1.5 py-0.2 rounded-full bg-zinc-800 text-[10px] text-zinc-300">0</span>
+        </button>
+
+        <button id="today-jump-btn" type="button" class="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-bold rounded-full bg-strava-orange text-white hover:bg-strava-orangeHover transition">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <polyline points="12 6 12 12 16 14"></polyline>
+          </svg>
+          <span>Heute</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-3xl mx-auto px-4 pt-4 pb-nav">
+
+    <!-- ==================== TAB 1: PLAN ==================== -->
+    <section id="tab-plan" class="space-y-4">
+      <div class="bg-strava-card border border-strava-border rounded-2xl p-4">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-xs font-extrabold uppercase tracking-wider text-zinc-400">Dein Saison-Snapshot</h2>
+          <span id="snapshot-percent-label" class="text-xs font-extrabold text-strava-orange">0% geschafft</span>
+        </div>
+
+        <div class="flex items-center gap-4">
+          <div class="relative w-16 h-16 shrink-0">
+            <svg class="w-16 h-16" viewBox="0 0 64 64">
+              <circle cx="32" cy="32" r="26" fill="none" stroke="#262626" stroke-width="6"></circle>
+              <circle id="season-ring" class="progress-ring-circle" cx="32" cy="32" r="26" fill="none" stroke="#FC4C02" stroke-width="6" stroke-linecap="round" stroke-dasharray="163.36" stroke-dashoffset="163.36"></circle>
+            </svg>
+            <div class="absolute inset-0 flex flex-col items-center justify-center">
+              <span id="ring-value" class="text-sm font-black text-white leading-none">0</span>
+              <span class="text-[9px] font-bold text-zinc-500 uppercase">Done</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-4 gap-2 flex-1 text-center sm:text-left">
+            <div>
+              <p class="text-[10px] font-semibold uppercase tracking-wide text-zinc-500">Geplant</p>
+              <p id="stat-planned" class="text-lg font-extrabold text-white leading-tight">0</p>
+            </div>
+            <div>
+              <p class="text-[10px] font-semibold uppercase tracking-wide text-zinc-500">Erledigt</p>
+              <p id="stat-completed" class="text-lg font-extrabold text-strava-orange leading-tight">0</p>
+            </div>
+            <div>
+              <p class="text-[10px] font-semibold uppercase tracking-wide text-zinc-500">Offen</p>
+              <p id="stat-remaining" class="text-lg font-extrabold text-zinc-200 leading-tight">0</p>
+            </div>
+            <div>
+              <p class="text-[10px] font-semibold uppercase tracking-wide text-zinc-500">Archiv</p>
+              <p id="stat-archived" class="text-lg font-extrabold text-zinc-400 leading-tight">0</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-3.5 h-1.5 w-full bg-strava-border rounded-full overflow-hidden">
+          <div id="season-bar" class="h-full bg-strava-orange rounded-full transition-all duration-300" style="width: 0%;"></div>
+        </div>
+        <p class="mt-2.5 text-[11px] text-zinc-500 flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5 text-strava-orange shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 18 9 12 15 6"></polyline>
+          </svg>
+          <span>Tipp: Woche nach <strong>links wischen</strong> (Touch/Maus), um sie ins Archiv zu schieben.</span>
+        </p>
+      </div>
+
+      <div class="flex items-center justify-between gap-2 overflow-x-auto pb-1">
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button data-plan-filter="all" class="plan-filter-pill px-3 py-1.5 rounded-full text-xs font-bold bg-strava-orange text-white transition">Alle</button>
+          <button data-plan-filter="open" class="plan-filter-pill px-3 py-1.5 rounded-full text-xs font-bold bg-strava-card border border-strava-border text-zinc-400 hover:text-white transition">Offen</button>
+          <button data-plan-filter="done" class="plan-filter-pill px-3 py-1.5 rounded-full text-xs font-bold bg-strava-card border border-strava-border text-zinc-400 hover:text-white transition">Erledigt</button>
+        </div>
+        <select id="month-filter" class="px-3 py-1.5 rounded-full text-xs font-bold bg-strava-card border border-strava-border text-zinc-200 focus:outline-none focus:border-strava-orange">
+          <option value="all">Alle Monate</option>
+          <option value="2">März</option>
+          <option value="3">April</option>
+          <option value="4">Mai</option>
+          <option value="5">Juni</option>
+          <option value="6">Juli</option>
+          <option value="7">August</option>
+          <option value="8">September</option>
+          <option value="9">Oktober</option>
+        </select>
+      </div>
+
+      <div id="archive-banner" class="hidden items-center justify-between px-4 py-2.5 rounded-xl bg-strava-surface border border-strava-orange/40 text-xs">
+        <span class="font-semibold text-zinc-200">Archiv-Ansicht aktiv – archivierte Wochen werden eingeblendet</span>
+        <button id="archive-banner-close" type="button" class="text-strava-orange font-bold hover:underline">Ausblenden</button>
+      </div>
+
+      <div id="weeks-list" class="space-y-6"></div>
+
+      <div id="weeks-empty" class="hidden bg-strava-card border border-strava-border rounded-2xl p-8 text-center">
+        <p class="text-sm font-bold text-white">Keine Wochen in dieser Ansicht</p>
+        <p class="text-xs text-zinc-500 mt-1">Filter anpassen oder oben den Archiv-Toggle einschalten.</p>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: IDEEN ==================== -->
+    <section id="tab-ideas" class="hidden space-y-4">
+      <div class="bg-strava-card border border-strava-border rounded-2xl p-4">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <div class="inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider text-strava-orange mb-1">
+              <span class="w-2 h-2 rounded-full bg-strava-orange animate-pulse"></span>
+              Weekly AI Agent
+            </div>
+            <h2 class="text-base font-extrabold text-white">Trail-Vorschläge</h2>
+            <p id="ideas-subtitle" class="text-xs text-zinc-400 mt-0.5">
+              Lädt automatisch aus <code class="text-zinc-200">suggestions.json</code> (wenn auf GitHub Pages gehostet) oder per Datei-Upload.
+            </p>
+          </div>
+          <span id="ideas-source-badge" class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-strava-surface border border-strava-border text-zinc-300 shrink-0">
+            Mock-Daten
+          </span>
+        </div>
+        <div class="flex items-center gap-2 mt-3.5">
+          <button id="import-suggestions-btn" type="button" class="flex-1 py-2 px-3 rounded-xl text-xs font-bold bg-strava-orange text-white hover:bg-strava-orangeHover transition">
+            suggestions.json laden
+          </button>
+          <button id="reload-remote-ideas-btn" type="button" class="py-2 px-3 rounded-xl text-xs font-bold bg-strava-surface border border-strava-border text-zinc-200 hover:text-white transition">
+            Neu abrufen
+          </button>
+        </div>
+      </div>
+
+      <div id="ideas-list" class="space-y-3"></div>
+    </section>
+
+    <!-- ==================== TAB 3: AGENT ==================== -->
+    <section id="tab-agent" class="hidden space-y-4">
+      <!-- GitHub Actions Connection Card -->
+      <div class="bg-strava-card border border-strava-orange/40 rounded-2xl overflow-hidden">
+        <div class="px-4 py-3.5 border-b border-strava-border flex items-center justify-between">
+          <div>
+            <h2 class="text-sm font-extrabold text-white">GitHub Actions Verbindung</h2>
+            <p class="text-[11px] text-zinc-400">Damit der Button deinen echten <code class="text-zinc-200">agent.py</code> Workflow startet</p>
+          </div>
+          <span class="px-2 py-0.5 text-[10px] font-bold uppercase rounded bg-strava-orange/15 text-strava-orange">API</span>
+        </div>
+        <div class="p-4 space-y-3">
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label for="gh-owner" class="block text-[10px] font-bold uppercase text-zinc-500 mb-1">GitHub User</label>
+              <input id="gh-owner" type="text" placeholder="z. B. kaihuxel" class="w-full px-3 py-2 rounded-xl text-xs font-semibold bg-strava-surface border border-strava-border text-white focus:outline-none focus:border-strava-orange" />
+            </div>
+            <div>
+              <label for="gh-repo" class="block text-[10px] font-bold uppercase text-zinc-500 mb-1">Repo Name</label>
+              <input id="gh-repo" type="text" placeholder="z. B. mtb-season-planner" class="w-full px-3 py-2 rounded-xl text-xs font-semibold bg-strava-surface border border-strava-border text-white focus:outline-none focus:border-strava-orange" />
+            </div>
+          </div>
+          <div>
+            <label for="gh-token" class="block text-[10px] font-bold uppercase text-zinc-500 mb-1">Fine-Grained Token (nur lokal im Browser)</label>
+            <input id="gh-token" type="password" placeholder="github_pat_..." class="w-full px-3 py-2 rounded-xl text-xs font-semibold bg-strava-surface border border-strava-border text-white focus:outline-none focus:border-strava-orange" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Rider Profile Card -->
+      <div class="bg-strava-card border border-strava-border rounded-2xl overflow-hidden">
+        <div class="px-4 py-3.5 border-b border-strava-border flex items-center justify-between">
+          <div>
+            <h2 class="text-sm font-extrabold text-white">Rider Profile & Kontext</h2>
+            <p class="text-[11px] text-zinc-500">Wird als <code class="text-zinc-300">rider_profile</code> in plan.json gespeichert</p>
+          </div>
+          <span class="px-2 py-0.5 text-[10px] font-bold uppercase rounded bg-strava-surface text-zinc-300">Kontext</span>
+        </div>
+
+        <div class="divide-y divide-strava-border">
+          <div class="p-4 flex items-center justify-between gap-4">
+            <div>
+              <p class="text-xs font-bold text-white">Standard-Bike</p>
+              <p class="text-[11px] text-zinc-500">Für automatische Empfehlungen</p>
+            </div>
+            <select id="profile-bike" class="px-3 py-2 rounded-xl text-xs font-bold bg-strava-surface border border-strava-border text-white focus:outline-none focus:border-strava-orange">
+              <option value="Beides">Beides (Bio & E-MTB)</option>
+              <option value="Bio-MTB">Bio-MTB</option>
+              <option value="E-MTB">E-MTB</option>
+            </select>
+          </div>
+
+          <div class="p-4 flex items-center justify-between gap-4">
+            <div>
+              <p class="text-xs font-bold text-white">Max. Fahrzeit ab Standort</p>
+              <p class="text-[11px] text-zinc-500">Statt fester Kilometer-Distanz</p>
+            </div>
+            <select id="profile-drive-time" class="px-3 py-2 rounded-xl text-xs font-bold bg-strava-surface border border-strava-border text-white focus:outline-none focus:border-strava-orange">
+              <option value="30">30 Min.</option>
+              <option value="60">60 Min.</option>
+              <option value="90">90 Min.</option>
+              <option value="120">120 Min.</option>
+              <option value="180">180 Min.</option>
+              <option value="300">300 Min. / 5h</option>
+            </select>
+          </div>
+
+          <div class="p-4 flex items-center justify-between gap-4">
+            <div>
+              <p class="text-xs font-bold text-white">Max. Höhenmeter / Tour</p>
+              <p class="text-[11px] text-zinc-500">Orientierung für Tages-Touren</p>
+            </div>
+            <div class="relative w-28">
+              <input id="profile-max-hm" type="number" min="200" max="4000" step="100" class="w-full pl-3 pr-9 py-2 rounded-xl text-xs font-bold bg-strava-surface border border-strava-border text-white focus:outline-none focus:border-strava-orange" />
+              <span class="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-bold text-zinc-500">hm</span>
+            </div>
+          </div>
+
+          <div class="p-4 space-y-2.5">
+            <div>
+              <p class="text-xs font-bold text-white">Trail-Präferenzen</p>
+              <p class="text-[11px] text-zinc-500">Mehrfachauswahl für den Gemini-Agenten</p>
+            </div>
+            <div id="profile-styles" class="flex flex-wrap gap-2"></div>
+          </div>
+
+          <div class="p-4 space-y-2">
+            <label for="profile-notes" class="block text-xs font-bold text-white">Zusätzlicher Agent-Kontext</label>
+            <textarea id="profile-notes" rows="2" placeholder="z. B. gerne mit Lift/Shuttle, eher trockene Trails, keine extremen Drops..." class="w-full px-3 py-2 rounded-xl text-xs bg-strava-surface border border-strava-border text-white placeholder-zinc-600 focus:outline-none focus:border-strava-orange resize-none"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <!-- Gemini Model & Automation Card -->
+      <div class="bg-strava-card border border-strava-border rounded-2xl overflow-hidden">
+        <div class="px-4 py-3.5 border-b border-strava-border">
+          <h2 class="text-sm font-extrabold text-white">Gemini Agent Konfiguration</h2>
+          <p class="text-[11px] text-zinc-500">Modellauswahl & Zeitplan für GitHub Actions</p>
+        </div>
+        <div class="divide-y divide-strava-border">
+          <div class="p-4 flex items-center justify-between gap-4">
+            <div>
+              <p class="text-xs font-bold text-white">Gemini Modell</p>
+              <p class="text-[11px] text-zinc-500">Empfohlen: flash für Geschwindigkeit</p>
+            </div>
+            <select id="agent-model" class="px-3 py-2 rounded-xl text-xs font-bold bg-strava-surface border border-strava-border text-white focus:outline-none focus:border-strava-orange">
+              <option value="gemini-2.5-flash">gemini-2.5-flash</option>
+              <option value="gemini-2.5-pro">gemini-2.5-pro</option>
+            </select>
+          </div>
+          <div class="p-4 flex items-center justify-between gap-4">
+            <div>
+              <p class="text-xs font-bold text-white">Standard-Standort</p>
+              <p class="text-[11px] text-zinc-500">Fallback für neue Wochen</p>
+            </div>
+            <input id="profile-home-location" type="text" placeholder="z. B. Schriesheim" class="w-44 px-3 py-2 rounded-xl text-xs font-semibold bg-strava-surface border border-strava-border text-white focus:outline-none focus:border-strava-orange" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Targeted KW Agent Trigger Card -->
+      <div class="bg-strava-card border border-strava-orange/40 rounded-2xl overflow-hidden">
+        <div class="px-4 py-3.5 border-b border-strava-border flex items-center justify-between">
+          <div>
+            <h2 class="text-sm font-extrabold text-white">Agent gezielt auslösen</h2>
+            <p class="text-[11px] text-zinc-400">Sendet einen echten <code class="text-zinc-200">workflow_dispatch</code> an GitHub Actions</p>
+          </div>
+          <span class="px-2 py-0.5 text-[10px] font-bold uppercase rounded bg-strava-orange text-white">Live</span>
+        </div>
+        <div class="p-4 space-y-3.5">
+          <div class="flex items-center justify-between gap-3">
+            <label for="trigger-kw-select" class="text-xs font-bold text-white shrink-0">Ziel-Kalenderwoche</label>
+            <select id="trigger-kw-select" class="flex-1 max-w-[200px] px-3 py-2 rounded-xl text-xs font-bold bg-strava-surface border border-strava-border text-white focus:outline-none focus:border-strava-orange"></select>
+          </div>
+
+          <div id="trigger-kw-summary" class="p-3 rounded-xl bg-strava-surface border border-strava-border text-xs space-y-1.5"></div>
+
+          <button id="run-agent-btn" type="button" class="w-full py-2.5 px-4 rounded-xl text-xs font-extrabold bg-strava-orange text-white hover:bg-strava-orangeHover transition flex items-center justify-center gap-2">
+            <svg id="run-agent-spinner" class="w-4 h-4 animate-spin hidden" viewBox="0 0 24 24" fill="none">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+            </svg>
+            <span id="run-agent-label">Agent für KW -- starten</span>
+          </button>
+
+          <pre id="trigger-payload-log" class="hidden p-3 rounded-xl bg-black border border-strava-border text-[10px] text-emerald-400 overflow-x-auto leading-relaxed whitespace-pre-wrap"></pre>
+        </div>
+      </div>
+
+      <!-- Data Export / Import / Reset -->
+      <div class="bg-strava-card border border-strava-border rounded-2xl p-4 space-y-2.5">
+        <h2 class="text-xs font-extrabold uppercase tracking-wider text-zinc-400 mb-2">Daten & Sync (Local-First)</h2>
+        <button id="export-plan-btn" type="button" class="w-full py-2.5 px-4 rounded-xl text-xs font-extrabold bg-strava-orange text-white hover:bg-strava-orangeHover transition flex items-center justify-center gap-2">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          <span>plan.json exportieren</span>
+        </button>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button id="import-plan-btn" type="button" class="py-2.5 px-3 rounded-xl text-xs font-bold bg-strava-surface border border-strava-border text-zinc-200 hover:border-strava-borderLight transition">plan.json importieren</button>
+          <button id="open-reset-modal-btn" type="button" class="py-2.5 px-3 rounded-xl text-xs font-bold bg-strava-surface border border-red-900/50 text-red-400 hover:bg-red-950/40 transition">Reset</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: STATS ==================== -->
+    <section id="tab-stats" class="hidden space-y-4">
+      <div class="grid grid-cols-2 gap-3">
+        <div class="bg-strava-card border border-strava-border rounded-2xl p-4">
+          <p class="text-[10px] font-bold uppercase tracking-wider text-zinc-500">Abschlussrate</p>
+          <p id="stats-rate" class="text-2xl font-black text-strava-orange mt-1">0%</p>
+          <p id="stats-rate-sub" class="text-[11px] text-zinc-400 mt-0.5">0 von 0 aktiv</p>
+        </div>
+        <div class="bg-strava-card border border-strava-border rounded-2xl p-4">
+          <p class="text-[10px] font-bold uppercase tracking-wider text-zinc-500">Mit Gebiet geplant</p>
+          <p id="stats-with-area" class="text-2xl font-black text-white mt-1">0</p>
+          <p class="text-[11px] text-zinc-400 mt-0.5">konkrete Touren</p>
+        </div>
+      </div>
+
+      <div class="bg-strava-card border border-strava-border rounded-2xl p-4 space-y-3">
+        <h2 class="text-xs font-extrabold uppercase tracking-wider text-zinc-400">Bike-Verteilung (Aktive Wochen)</h2>
+        <div id="stats-bike-bars" class="space-y-3"></div>
+      </div>
+
+      <div class="bg-strava-card border border-strava-border rounded-2xl p-4 space-y-3">
+        <h2 class="text-xs font-extrabold uppercase tracking-wider text-zinc-400">Zeit-Verteilung</h2>
+        <div id="stats-time-bars" class="space-y-3"></div>
+      </div>
+
+      <div class="bg-strava-card border border-strava-border rounded-2xl p-4 space-y-3">
+        <h2 class="text-xs font-extrabold uppercase tracking-wider text-zinc-400">Monats-Fortschritt (Mär – Okt)</h2>
+        <div id="stats-month-bars" class="space-y-2.5"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Fixed Bottom Navigation Bar -->
+  <nav class="fixed bottom-0 inset-x-0 z-40 bg-black/95 backdrop-blur-md border-t border-strava-border bottom-nav-safe">
+    <div class="max-w-3xl mx-auto grid grid-cols-4 h-16">
+      <button data-tab="plan" class="nav-btn flex flex-col items-center justify-center gap-1 text-strava-orange transition">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+          <line x1="16" y1="2" x2="16" y2="6"></line>
+          <line x1="8" y1="2" x2="8" y2="6"></line>
+          <line x1="3" y1="10" x2="21" y2="10"></line>
+        </svg>
+        <span class="text-[10px] font-bold">Plan</span>
+      </button>
+
+      <button data-tab="ideas" class="nav-btn flex flex-col items-center justify-center gap-1 text-zinc-500 hover:text-zinc-300 transition">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+        </svg>
+        <span class="text-[10px] font-bold">Ideen</span>
+      </button>
+
+      <button data-tab="agent" class="nav-btn flex flex-col items-center justify-center gap-1 text-zinc-500 hover:text-zinc-300 transition">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+        </svg>
+        <span class="text-[10px] font-bold">Agent</span>
+      </button>
+
+      <button data-tab="stats" class="nav-btn flex flex-col items-center justify-center gap-1 text-zinc-500 hover:text-zinc-300 transition">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="20" x2="18" y2="10"></line>
+          <line x1="12" y1="20" x2="12" y2="4"></line>
+          <line x1="6" y1="20" x2="6" y2="14"></line>
+        </svg>
+        <span class="text-[10px] font-bold">Stats</span>
+      </button>
+    </div>
+  </nav>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'mtb_season_strava_dark_v4';
+      const IDEAS_STORAGE_KEY = 'mtb_season_ideas_v4';
+      const GH_STORAGE_KEY = 'mtb_season_gh_config_v1';
+      const TIME_LEVELS = ['Halbtag', 'Ganztag', 'Wochenend-Trip'];
+      const BIKE_OPTIONS = ['Auto', 'Bio-MTB', 'E-MTB'];
+      const TRAIL_STYLE_OPTIONS = ['Flowtrails', 'Enduro', 'Bikepark', 'Sprünge', 'Alpin', 'Technisch'];
+      const MONTH_NAMES = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+      const SEASON_YEAR = new Date().getFullYear();
+
+      const MOCK_SUGGESTIONS = [
+        {
+          id: 'sug-1',
+          name: 'Bikepark Beerfelden',
+          region: 'Odenwald',
+          drive_minutes: 45,
+          distance_km: 18.0,
+          elevation_m: 150,
+          ascent_type: 'Schlepplift',
+          difficulty: 'Mittel (S1–S2)',
+          highlight: '7 abwechslungsreiche Lines mit Schlepplift – ideal zum Eingrooven.',
+          weather_check: 'Trocken, ca. 14 °C',
+          bike_recommendation: 'Bio-MTB',
+          time_fit: 'Halbtag',
+          crux_sections: [{ name: 'Steilstück Black Wall', sts: 'S2', description: 'Kurze Wurzel-/Steinkante mit enger Anfahrt.' }],
+          match_reason: 'Beispiel-Datensatz – lade deine echte suggestions.json oder triggere den Agenten.'
+        }
+      ];
+
+      function generateSeasonWeeks(year) {
+        const weeks = [];
+        const start = new Date(year, 2, 1); // März
+        const end = new Date(year, 9, 31); // Oktober
+        const day = start.getDay();
+        const diffToMonday = day === 0 ? -6 : 1 - day;
+        let current = new Date(start);
+        current.setDate(start.getDate() + diffToMonday);
+
+        while (current <= end) {
+          const weekStart = new Date(current);
+          const weekEnd = new Date(current);
+          weekEnd.setDate(weekStart.getDate() + 6);
+
+          const kw = getISOWeek(weekStart);
+          const monthIdx = weekEnd.getMonth() >= 2 && weekEnd.getMonth() <= 9 ? weekEnd.getMonth() : weekStart.getMonth();
+
+          weeks.push({
+            kw,
+            date_range: `${formatDate(weekStart)} – ${formatDate(weekEnd)}`,
+            month_index: monthIdx,
+            location: 'Schriesheim',
+            bike: 'Auto',
+            time_fit: 'Halbtag',
+            area: '',
+            status: 'offen',
+            archived: false,
+            notes: ''
+          });
+          current.setDate(current.getDate() + 7);
+        }
+        return weeks;
+      }
+
+      function getISOWeek(date) {
+        const tmp = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+        const dayNum = tmp.getUTCDay() || 7;
+        tmp.setUTCDate(tmp.getUTCDate() + 4 - dayNum);
+        const yearStart = new Date(Date.UTC(tmp.getUTCFullYear(), 0, 1));
+        return Math.ceil((((tmp - yearStart) / 86400000) + 1) / 7);
+      }
+
+      function formatDate(d) {
+        return d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' });
+      }
+
+      function defaultState() {
+        return {
+          meta: { season_year: SEASON_YEAR, home_location: 'Schriesheim', agent_model: 'gemini-2.5-flash' },
+          rider_profile: {
+            default_bike: 'Beides',
+            max_drive_minutes: 90,
+            max_elevation_m: 1200,
+            trail_styles: ['Flowtrails', 'Enduro', 'Sprünge'],
+            extra_notes: ''
+          },
+          weeks: generateSeasonWeeks(SEASON_YEAR)
+        };
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) return JSON.parse(raw);
+        } catch (e) {}
+        return defaultState();
+      }
+
+      function saveState() {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      }
+
+      function loadGhConfig() {
+        try {
+          const raw = localStorage.getItem(GH_STORAGE_KEY);
+          if (raw) return JSON.parse(raw);
+        } catch (e) {}
+        return { owner: '', repo: '', token: '', workflowFile: 'weekly-mtb.yml', branch: 'main' };
+      }
+
+      function saveGhConfig() {
+        localStorage.setItem(GH_STORAGE_KEY, JSON.stringify(ghConfig));
+      }
+
+      let state = loadState();
+      let ghConfig = loadGhConfig();
+      let ideasData = { source: 'Mock-Daten', target_kw: null, base_location: null, suggestions: MOCK_SUGGESTIONS };
+      let currentPlanFilter = 'all';
+      let currentMonthFilter = 'all';
+      let showArchived = false;
+
+      function showToast(msg, isError = false) {
+        const toast = document.getElementById('toast');
+        const dot = document.getElementById('toast-dot');
+        document.getElementById('toast-text').textContent = msg;
+        dot.className = `w-2 h-2 rounded-full ${isError ? 'bg-red-500' : 'bg-strava-orange'}`;
+        toast.classList.remove('hidden', 'opacity-0', '-translate-y-2');
+        setTimeout(() => {
+          toast.classList.add('opacity-0', '-translate-y-2');
+          setTimeout(() => toast.classList.add('hidden'), 200);
+        }, 2200);
+      }
+
+      // Tabs
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const tab = btn.dataset.tab;
+          ['plan', 'ideas', 'agent', 'stats'].forEach(t => {
+            document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
+          });
+          document.querySelectorAll('.nav-btn').forEach(b => {
+            b.classList.toggle('text-strava-orange', b.dataset.tab === tab);
+            b.classList.toggle('text-zinc-500', b.dataset.tab !== tab);
+          });
+          if (tab === 'stats') renderStats();
+          if (tab === 'agent') renderAgentTab();
+          if (tab === 'ideas') renderIdeas();
+        });
+      });
+
+      // Render Plan
+      function renderSnapshot() {
+        const active = state.weeks.filter(w => !w.archived);
+        const archived = state.weeks.filter(w => w.archived);
+        const done = active.filter(w => w.status === 'abgeschlossen');
+        const open = active.filter(w => w.status !== 'abgeschlossen');
+        const pct = active.length ? Math.round((done.length / active.length) * 100) : 0;
+
+        document.getElementById('stat-planned').textContent = active.length;
+        document.getElementById('stat-completed').textContent = done.length;
+        document.getElementById('stat-remaining').textContent = open.length;
+        document.getElementById('stat-archived').textContent = archived.length;
+        document.getElementById('archive-count-badge').textContent = archived.length;
+        document.getElementById('snapshot-percent-label').textContent = `${pct}% geschafft`;
+        document.getElementById('ring-value').textContent = done.length;
+        document.getElementById('season-bar').style.width = `${pct}%`;
+
+        const circ = 163.36;
+        document.getElementById('season-ring').style.strokeDashoffset = circ - (pct / 100) * circ;
+      }
+
+      function renderWeeks() {
+        renderSnapshot();
+        const container = document.getElementById('weeks-list');
+        const emptyEl = document.getElementById('weeks-empty');
+        container.innerHTML = '';
+
+        const filtered = state.weeks.filter(w => {
+          if (!showArchived && w.archived) return false;
+          if (showArchived && !w.archived) return false;
+          if (currentPlanFilter === 'open' && w.status === 'abgeschlossen') return false;
+          if (currentPlanFilter === 'done' && w.status !== 'abgeschlossen') return false;
+          if (currentMonthFilter !== 'all' && String(w.month_index) !== currentMonthFilter) return false;
+          return true;
+        });
+
+        emptyEl.classList.toggle('hidden', filtered.length > 0);
+        if (!filtered.length) return;
+
+        const grouped = {};
+        filtered.forEach(w => {
+          const m = w.month_index;
+          if (!grouped[m]) grouped[m] = [];
+          grouped[m].push(w);
+        });
+
+        Object.keys(grouped).sort((a, b) => Number(a) - Number(b)).forEach(mIdx => {
+          const section = document.createElement('div');
+          section.className = 'space-y-3';
+          section.innerHTML = `<h3 class="text-xs font-extrabold uppercase tracking-wider text-zinc-400 px-1">${MONTH_NAMES[mIdx]}</h3>`;
+
+          grouped[mIdx].forEach(week => {
+            const wrapper = document.createElement('div');
+            wrapper.className = 'swipe-wrapper';
+            wrapper.id = `week-kw-${week.kw}`;
+
+            const isDone = week.status === 'abgeschlossen';
+            wrapper.innerHTML = `
+              <div class="swipe-bg ${week.archived ? 'unarchive-bg' : ''}">
+                ${week.archived ? 'Wiederherstellen' : 'Archivieren'}
+              </div>
+              <div class="swipe-card bg-strava-card border ${isDone ? 'border-strava-green/40' : 'border-strava-border'} rounded-2xl p-4 space-y-3">
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <div class="flex items-center gap-2">
+                      <span class="text-xs font-black text-strava-orange">KW ${week.kw}</span>
+                      <span class="text-[11px] font-medium text-zinc-500">${week.date_range}</span>
+                    </div>
+                    <input data-kw="${week.kw}" data-field="area" type="text" value="${(week.area || '').replace(/"/g, '&quot;')}" placeholder="MTB-Gebiet / Trail eintragen..." class="week-input mt-1 w-full bg-transparent text-sm font-extrabold text-white placeholder-zinc-600 focus:outline-none" />
+                  </div>
+                  <button data-kw="${week.kw}" class="toggle-done-btn shrink-0 px-3 py-1.5 rounded-full text-[11px] font-bold transition ${isDone ? 'bg-strava-green text-black' : 'bg-strava-surface border border-strava-border text-zinc-300 hover:border-strava-orange'}">
+                    ${isDone ? 'Erledigt ✓' : 'Abschließen'}
+                  </button>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2">
+                  <input data-kw="${week.kw}" data-field="location" type="text" value="${(week.location || '').replace(/"/g, '&quot;')}" placeholder="Standort" class="week-input px-2.5 py-1.5 rounded-xl text-[11px] font-semibold bg-strava-surface border border-strava-border text-zinc-200 focus:outline-none focus:border-strava-orange" />
+                  <select data-kw="${week.kw}" data-field="bike" class="week-input px-2 py-1.5 rounded-xl text-[11px] font-semibold bg-strava-surface border border-strava-border text-zinc-200 focus:outline-none focus:border-strava-orange">
+                    ${BIKE_OPTIONS.map(o => `<option value="${o}" ${week.bike === o ? 'selected' : ''}>${o}</option>`).join('')}
+                  </select>
+                  <select data-kw="${week.kw}" data-field="time_fit" class="week-input px-2 py-1.5 rounded-xl text-[11px] font-semibold bg-strava-surface border border-strava-border text-zinc-200 focus:outline-none focus:border-strava-orange">
+                    ${TIME_LEVELS.map(o => `<option value="${o}" ${week.time_fit === o ? 'selected' : ''}>${o}</option>`).join('')}
+                  </select>
+                </div>
+              </div>
+            `;
+
+            // Swipe-to-archive
+            const card = wrapper.querySelector('.swipe-card');
+            let startX = 0, currentX = 0, dragging = false;
+            const onStart = e => {
+              if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'BUTTON') return;
+              startX = e.touches ? e.touches[0].clientX : e.clientX;
+              dragging = true;
+              card.classList.add('dragging');
+              card.classList.remove('snap-back');
+            };
+            const onMove = e => {
+              if (!dragging) return;
+              const x = e.touches ? e.touches[0].clientX : e.clientX;
+              currentX = Math.min(0, x - startX);
+              card.style.transform = `translateX(${currentX}px)`;
+            };
+            const onEnd = () => {
+              if (!dragging) return;
+              dragging = false;
+              card.classList.remove('dragging');
+              card.classList.add('snap-back');
+              if (currentX < -100) {
+                week.archived = !week.archived;
+                saveState();
+                showToast(week.archived ? `KW ${week.kw} archiviert` : `KW ${week.kw} wiederhergestellt`);
+                renderWeeks();
+              } else {
+                card.style.transform = 'translateX(0px)';
+              }
+              currentX = 0;
+            };
+            card.addEventListener('touchstart', onStart, { passive: true });
+            card.addEventListener('touchmove', onMove, { passive: true });
+            card.addEventListener('touchend', onEnd);
+            card.addEventListener('mousedown', onStart);
+            window.addEventListener('mousemove', onMove);
+            window.addEventListener('mouseup', onEnd);
+
+            section.appendChild(wrapper);
+          });
+
+          container.appendChild(section);
+        });
+
+        // Input bindings
+        container.querySelectorAll('.week-input').forEach(el => {
+          el.addEventListener('change', e => {
+            const kw = Number(e.target.dataset.kw);
+            const field = e.target.dataset.field;
+            const w = state.weeks.find(x => x.kw === kw);
+            if (w) {
+              w[field] = e.target.value;
+              saveState();
+              showToast(`KW ${kw} gespeichert`);
+            }
+          });
+        });
+
+        container.querySelectorAll('.toggle-done-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const kw = Number(btn.dataset.kw);
+            const w = state.weeks.find(x => x.kw === kw);
+            if (w) {
+              w.status = w.status === 'abgeschlossen' ? 'offen' : 'abgeschlossen';
+              saveState();
+              renderWeeks();
+            }
+          });
+        });
+      }
+
+      // Render Ideas (mit neuen Feldern: distance_km, elevation_m, crux_sections, match_reason)
+      function renderIdeas() {
+        const list = document.getElementById('ideas-list');
+        const badge = document.getElementById('ideas-source-badge');
+        const sub = document.getElementById('ideas-subtitle');
+        badge.textContent = ideasData.source;
+
+        if (ideasData.target_kw && ideasData.base_location) {
+          sub.innerHTML = `Vorschläge für <strong class="text-strava-orange">KW ${ideasData.target_kw}</strong> • Standort: <strong class="text-white">${ideasData.base_location}</strong>`;
+        }
+
+        const activeWeeks = state.weeks.filter(w => !w.archived);
+        list.innerHTML = (ideasData.suggestions || []).map((sug, i) => {
+          const cruxHtml = (sug.crux_sections && sug.crux_sections.length)
+            ? `<div class="mt-2.5 p-2.5 rounded-xl bg-black/50 border border-strava-border space-y-1">
+                <p class="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Kniffligste Stellen</p>
+                ${sug.crux_sections.map(c => `<p class="text-[11px] text-zinc-300"><span class="text-strava-orange font-bold">${c.name} (${c.sts}):</span> ${c.description}</p>`).join('')}
+               </div>`
+            : '';
+
+          const metrics = [];
+          if (sug.distance_km != null) metrics.push(`${sug.distance_km} km`);
+          if (sug.elevation_m != null) metrics.push(`${sug.elevation_m} hm`);
+          if (sug.ascent_type) metrics.push(sug.ascent_type);
+
+          return `
+            <div class="bg-strava-card border border-strava-border rounded-2xl p-4 space-y-3">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <h3 class="text-sm font-extrabold text-white">${sug.name}</h3>
+                  <p class="text-xs text-zinc-400">${sug.region || ''} • ${sug.difficulty || ''}</p>
+                </div>
+                <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-strava-orange/15 text-strava-orange shrink-0">
+                  ca. ${sug.drive_minutes || '?'} Min. Anfahrt
+                </span>
+              </div>
+
+              ${metrics.length ? `<div class="flex flex-wrap gap-1.5">${metrics.map(m => `<span class="px-2 py-0.5 rounded bg-strava-surface border border-strava-border text-[10px] font-bold text-zinc-300">${m}</span>`).join('')}</div>` : ''}
+
+              <p class="text-xs text-zinc-300 leading-relaxed">${sug.highlight || ''}</p>
+              ${sug.match_reason ? `<p class="text-[11px] text-zinc-400 italic">💡 ${sug.match_reason}</p>` : ''}
+              ${cruxHtml}
+
+              <div class="flex flex-wrap gap-1.5 text-[10px] font-bold">
+                <span class="px-2 py-1 rounded-md bg-strava-surface text-emerald-400 border border-emerald-900/50">${sug.bike_recommendation || 'MTB'}</span>
+                <span class="px-2 py-1 rounded-md bg-strava-surface text-zinc-300 border border-strava-border">${sug.time_fit || 'Ganztag'}</span>
+                ${sug.weather_check ? `<span class="px-2 py-1 rounded-md bg-strava-surface text-zinc-400 border border-strava-border">☀ ${sug.weather_check}</span>` : ''}
+              </div>
+
+              <div class="flex items-center gap-2 pt-1">
+                <select id="apply-kw-${i}" class="px-2.5 py-2 rounded-xl text-xs font-bold bg-strava-surface border border-strava-border text-white">
+                  ${activeWeeks.map(w => `<option value="${w.kw}" ${ideasData.target_kw === w.kw ? 'selected' : ''}>KW ${w.kw} (${MONTH_NAMES[w.month_index].slice(0, 3)})</option>`).join('')}
+                </select>
+                <button data-idx="${i}" class="apply-idea-btn flex-1 py-2 px-3 rounded-xl text-xs font-extrabold bg-strava-orange text-white hover:bg-strava-orangeHover transition">
+                  In Plan übernehmen
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        list.querySelectorAll('.apply-idea-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const idx = Number(btn.dataset.idx);
+            const kw = Number(document.getElementById(`apply-kw-${idx}`).value);
+            const sug = ideasData.suggestions[idx];
+            const w = state.weeks.find(x => x.kw === kw);
+            if (w && sug) {
+              w.area = sug.name;
+              if (sug.bike_recommendation) w.bike = sug.bike_recommendation;
+              if (sug.time_fit) w.time_fit = sug.time_fit;
+              saveState();
+              showToast(`„${sug.name}“ in KW ${kw} übernommen`);
+              renderWeeks();
+            }
+          });
+        });
+      }
+
+      // Remote Fetch für suggestions.json (funktioniert auf GitHub Pages)
+      async function fetchRemoteSuggestions(showErrors = false) {
+        try {
+          const res = await fetch(`./suggestions.json?t=${Date.now()}`, { cache: 'no-store' });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json();
+          if (data && Array.isArray(data.suggestions)) {
+            ideasData = {
+              source: 'suggestions.json',
+              target_kw: data.target_kw || null,
+              base_location: data.base_location || null,
+              suggestions: data.suggestions
+            };
+            localStorage.setItem(IDEAS_STORAGE_KEY, JSON.stringify(ideasData));
+            renderIdeas();
+            if (showErrors) showToast('suggestions.json aktualisiert');
+          }
+        } catch (err) {
+          if (showErrors) showToast('Keine suggestions.json im Ordner gefunden', true);
+        }
+      }
+
+      // Agent Tab
+      function renderAgentTab() {
+        document.getElementById('gh-owner').value = ghConfig.owner || '';
+        document.getElementById('gh-repo').value = ghConfig.repo || '';
+        document.getElementById('gh-token').value = ghConfig.token || '';
+
+        document.getElementById('profile-bike').value = state.rider_profile.default_bike;
+        document.getElementById('profile-drive-time').value = String(state.rider_profile.max_drive_minutes);
+        document.getElementById('profile-max-hm').value = state.rider_profile.max_elevation_m;
+        document.getElementById('profile-notes').value = state.rider_profile.extra_notes || '';
+        document.getElementById('agent-model').value = state.meta.agent_model || 'gemini-2.5-flash';
+        document.getElementById('profile-home-location').value = state.meta.home_location || '';
+
+        const stylesEl = document.getElementById('profile-styles');
+        stylesEl.innerHTML = TRAIL_STYLE_OPTIONS.map(s => {
+          const active = state.rider_profile.trail_styles.includes(s);
+          return `<button type="button" data-style="${s}" class="style-chip px-3 py-1.5 rounded-full text-xs font-bold border transition ${active ? 'bg-strava-orange border-strava-orange text-white' : 'bg-strava-surface border-strava-border text-zinc-400'}">${s}</button>`;
+        }).join('');
+
+        stylesEl.querySelectorAll('.style-chip').forEach(chip => {
+          chip.addEventListener('click', () => {
+            const s = chip.dataset.style;
+            const arr = state.rider_profile.trail_styles;
+            const idx = arr.indexOf(s);
+            if (idx >= 0) arr.splice(idx, 1); else arr.push(s);
+            saveState();
+            renderAgentTab();
+          });
+        });
+
+        const sel = document.getElementById('trigger-kw-select');
+        const activeWeeks = state.weeks.filter(w => !w.archived);
+        const currentVal = sel.value;
+        sel.innerHTML = activeWeeks.map(w => `<option value="${w.kw}">KW ${w.kw} (${MONTH_NAMES[w.month_index]})</option>`).join('');
+        if (currentVal && activeWeeks.some(w => String(w.kw) === currentVal)) sel.value = currentVal;
+        updateTriggerSummary();
+      }
+
+      function updateTriggerSummary() {
+        const kw = Number(document.getElementById('trigger-kw-select').value);
+        const w = state.weeks.find(x => x.kw === kw);
+        const summary = document.getElementById('trigger-kw-summary');
+        const label = document.getElementById('run-agent-label');
+        if (!w) return;
+        label.textContent = `Agent für KW ${w.kw} starten`;
+        summary.innerHTML = `
+          <div class="flex justify-between"><span class="text-zinc-400">Standort:</span><span class="font-bold text-white">${w.location || state.meta.home_location}</span></div>
+          <div class="flex justify-between"><span class="text-zinc-400">Bike / Zeit:</span><span class="font-bold text-white">${w.bike} • ${w.time_fit}</span></div>
+          <div class="flex justify-between"><span class="text-zinc-400">Max. Anfahrt:</span><span class="font-bold text-strava-orange">${state.rider_profile.max_drive_minutes} Min.</span></div>
+        `;
+      }
+
+      // GitHub Actions Trigger (KEIN Mock mehr!)
+      async function triggerGitHubAgent() {
+        const kw = Number(document.getElementById('trigger-kw-select').value);
+        const w = state.weeks.find(x => x.kw === kw);
+        const location = (w?.location || state.meta.home_location || '').trim();
+
+        const btn = document.getElementById('run-agent-btn');
+        const spinner = document.getElementById('run-agent-spinner');
+        const label = document.getElementById('run-agent-label');
+        const logEl = document.getElementById('trigger-payload-log');
+
+        logEl.classList.remove('hidden');
+
+        if (!ghConfig.owner || !ghConfig.repo || !ghConfig.token) {
+          logEl.className = 'p-3 rounded-xl bg-black border border-red-900/60 text-[10px] text-red-400 overflow-x-auto leading-relaxed whitespace-pre-wrap';
+          logEl.textContent = '⚠️ Bitte oben zuerst GitHub User, Repo Name und Fine-Grained Token eintragen.';
+          return;
+        }
+
+        btn.disabled = true;
+        spinner.classList.remove('hidden');
+        label.textContent = `Starte Workflow für KW ${kw}...`;
+        logEl.className = 'p-3 rounded-xl bg-black border border-strava-border text-[10px] text-zinc-300 overflow-x-auto leading-relaxed whitespace-pre-wrap';
+        logEl.textContent = `> Sende workflow_dispatch an ${ghConfig.owner}/${ghConfig.repo}...\n> KW: ${kw} | Standort: ${location}`;
+
+        try {
+          const res = await fetch(
+            `https://api.github.com/repos/${ghConfig.owner}/${ghConfig.repo}/actions/workflows/${ghConfig.workflowFile}/dispatches`,
+            {
+              method: 'POST',
+              headers: {
+                'Accept': 'application/vnd.github+json',
+                'Authorization': `Bearer ${ghConfig.token}`,
+                'Content-Type': 'application/json',
+                'X-GitHub-Api-Version': '2022-11-28'
+              },
+              body: JSON.stringify({
+                ref: ghConfig.branch || 'main',
+                inputs: { target_kw: String(kw), location }
+              })
+            }
+          );
+
+          if (res.status === 204) {
+            logEl.className = 'p-3 rounded-xl bg-black border border-emerald-900/60 text-[10px] text-emerald-400 overflow-x-auto leading-relaxed whitespace-pre-wrap';
+            logEl.textContent =
+              `✅ GitHub Actions Workflow erfolgreich gestartet!\n` +
+              `KW: ${kw} | Standort: ${location}\n\n` +
+              `Warte ca. 30–60 Sek. und klicke im Tab "Ideen" auf "Neu abrufen" (oder lade suggestions.json manuell hoch).`;
+            showToast(`Workflow für KW ${kw} gestartet`);
+          } else {
+            const errText = await res.text();
+            logEl.className = 'p-3 rounded-xl bg-black border border-red-900/60 text-[10px] text-red-400 overflow-x-auto leading-relaxed whitespace-pre-wrap';
+            logEl.textContent = `❌ GitHub API Fehler ${res.status}:\n${errText}`;
+            showToast(`Fehler ${res.status}`, true);
+          }
+        } catch (err) {
+          logEl.className = 'p-3 rounded-xl bg-black border border-red-900/60 text-[10px] text-red-400 overflow-x-auto leading-relaxed whitespace-pre-wrap';
+          logEl.textContent = `❌ Netzwerkfehler:\n${err.message}`;
+        } finally {
+          btn.disabled = false;
+          spinner.classList.add('hidden');
+          label.textContent = `Agent für KW ${kw} starten`;
+        }
+      }
+
+      // Stats
+      function renderStats() {
+        const active = state.weeks.filter(w => !w.archived);
+        const done = active.filter(w => w.status === 'abgeschlossen');
+        const withArea = active.filter(w => w.area && w.area.trim().length > 0);
+        const rate = active.length ? Math.round((done.length / active.length) * 100) : 0;
+
+        document.getElementById('stats-rate').textContent = `${rate}%`;
+        document.getElementById('stats-rate-sub').textContent = `${done.length} von ${active.length} aktiv`;
+        document.getElementById('stats-with-area').textContent = withArea.length;
+
+        const bikeCounts = { 'Auto': 0, 'Bio-MTB': 0, 'E-MTB': 0 };
+        active.forEach(w => { bikeCounts[w.bike] = (bikeCounts[w.bike] || 0) + 1; });
+        document.getElementById('stats-bike-bars').innerHTML = Object.entries(bikeCounts).map(([k, v]) => {
+          const p = active.length ? Math.round((v / active.length) * 100) : 0;
+          return `<div><div class="flex justify-between text-xs mb-1"><span class="font-bold text-white">${k}</span><span class="text-zinc-400">${v} (${p}%)</span></div><div class="h-2 bg-strava-surface rounded-full overflow-hidden"><div class="h-full bg-strava-orange" style="width:${p}%"></div></div></div>`;
+        }).join('');
+
+        const timeCounts = { 'Halbtag': 0, 'Ganztag': 0, 'Wochenend-Trip': 0 };
+        active.forEach(w => { timeCounts[w.time_fit] = (timeCounts[w.time_fit] || 0) + 1; });
+        document.getElementById('stats-time-bars').innerHTML = Object.entries(timeCounts).map(([k, v]) => {
+          const p = active.length ? Math.round((v / active.length) * 100) : 0;
+          return `<div><div class="flex justify-between text-xs mb-1"><span class="font-bold text-white">${k}</span><span class="text-zinc-400">${v} (${p}%)</span></div><div class="h-2 bg-strava-surface rounded-full overflow-hidden"><div class="h-full bg-strava-blue" style="width:${p}%"></div></div></div>`;
+        }).join('');
+
+        document.getElementById('stats-month-bars').innerHTML = [2, 3, 4, 5, 6, 7, 8, 9].map(m => {
+          const mw = active.filter(w => w.month_index === m);
+          const md = mw.filter(w => w.status === 'abgeschlossen');
+          const p = mw.length ? Math.round((md.length / mw.length) * 100) : 0;
+          return `<div><div class="flex justify-between text-xs mb-1"><span class="font-bold text-zinc-300">${MONTH_NAMES[m]}</span><span class="text-zinc-500">${md.length}/${mw.length}</span></div><div class="h-1.5 bg-strava-surface rounded-full overflow-hidden"><div class="h-full bg-strava-green" style="width:${p}%"></div></div></div>`;
+        }).join('');
+      }
+
+      // Event Listeners
+      document.getElementById('archive-toggle-btn').addEventListener('click', () => {
+        showArchived = !showArchived;
+        document.getElementById('archive-banner').classList.toggle('hidden', !showArchived);
+        document.getElementById('archive-banner').classList.toggle('flex', showArchived);
+        renderWeeks();
+      });
+      document.getElementById('archive-banner-close').addEventListener('click', () => {
+        showArchived = false;
+        document.getElementById('archive-banner').classList.add('hidden');
+        document.getElementById('archive-banner').classList.remove('flex');
+        renderWeeks();
+      });
+
+      document.getElementById('today-jump-btn').addEventListener('click', () => {
+        const kw = getISOWeek(new Date());
+        const el = document.getElementById(`week-kw-${kw}`);
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          el.classList.add('highlight-pulse');
+          setTimeout(() => el.classList.remove('highlight-pulse'), 2800);
+        } else {
+          showToast(`Aktuelle KW ${kw} liegt außerhalb von Mär–Okt`);
+        }
+      });
+
+      document.querySelectorAll('.plan-filter-pill').forEach(pill => {
+        pill.addEventListener('click', () => {
+          currentPlanFilter = pill.dataset.planFilter;
+          document.querySelectorAll('.plan-filter-pill').forEach(p => {
+            p.className = p.dataset.planFilter === currentPlanFilter
+              ? 'plan-filter-pill px-3 py-1.5 rounded-full text-xs font-bold bg-strava-orange text-white transition'
+              : 'plan-filter-pill px-3 py-1.5 rounded-full text-xs font-bold bg-strava-card border border-strava-border text-zinc-400 hover:text-white transition';
+          });
+          renderWeeks();
+        });
+      });
+
+      document.getElementById('month-filter').addEventListener('change', e => {
+        currentMonthFilter = e.target.value;
+        renderWeeks();
+      });
+
+      // GitHub & Profile Inputs
+      ['gh-owner', 'gh-repo', 'gh-token'].forEach(id => {
+        document.getElementById(id).addEventListener('change', e => {
+          const key = id.replace('gh-', '');
+          ghConfig[key] = e.target.value.trim();
+          saveGhConfig();
+          showToast('GitHub-Einstellung gespeichert');
+        });
+      });
+
+      document.getElementById('profile-bike').addEventListener('change', e => { state.rider_profile.default_bike = e.target.value; saveState(); });
+      document.getElementById('profile-drive-time').addEventListener('change', e => { state.rider_profile.max_drive_minutes = Number(e.target.value); saveState(); updateTriggerSummary(); });
+      document.getElementById('profile-max-hm').addEventListener('change', e => { state.rider_profile.max_elevation_m = Number(e.target.value); saveState(); });
+      document.getElementById('profile-notes').addEventListener('change', e => { state.rider_profile.extra_notes = e.target.value; saveState(); });
+      document.getElementById('agent-model').addEventListener('change', e => { state.meta.agent_model = e.target.value; saveState(); });
+      document.getElementById('profile-home-location').addEventListener('change', e => { state.meta.home_location = e.target.value; saveState(); updateTriggerSummary(); });
+      document.getElementById('trigger-kw-select').addEventListener('change', updateTriggerSummary);
+      document.getElementById('run-agent-btn').addEventListener('click', triggerGitHubAgent);
+
+      // File Imports / Exports
+      document.getElementById('import-suggestions-btn').addEventListener('click', () => document.getElementById('suggestions-file-input').click());
+      document.getElementById('reload-remote-ideas-btn').addEventListener('click', () => fetchRemoteSuggestions(true));
+
+      document.getElementById('suggestions-file-input').addEventListener('change', e => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = ev => {
+          try {
+            const data = JSON.parse(ev.target.result);
+            ideasData = {
+              source: file.name,
+              target_kw: data.target_kw || null,
+              base_location: data.base_location || null,
+              suggestions: data.suggestions || (Array.isArray(data) ? data : [])
+            };
+            localStorage.setItem(IDEAS_STORAGE_KEY, JSON.stringify(ideasData));
+            renderIdeas();
+            showToast(`${ideasData.suggestions.length} Vorschläge geladen`);
+          } catch (err) {
+            showToast('Ungültige JSON-Datei', true);
+          }
+        };
+        reader.readAsText(file);
+      });
+
+      document.getElementById('export-plan-btn').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'plan.json';
+        a.click();
+      });
+
+      document.getElementById('import-plan-btn').addEventListener('click', () => document.getElementById('plan-file-input').click());
+      document.getElementById('plan-file-input').addEventListener('change', e => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = ev => {
+          try {
+            state = JSON.parse(ev.target.result);
+            saveState();
+            renderWeeks();
+            showToast('plan.json importiert');
+          } catch (err) {
+            showToast('Fehler beim Import', true);
+          }
+        };
+        reader.readAsText(file);
+      });
+
+      // Reset Modal
+      document.getElementById('open-reset-modal-btn').addEventListener('click', () => document.getElementById('reset-modal').classList.replace('hidden', 'flex'));
+      document.getElementById('cancel-reset-btn').addEventListener('click', () => document.getElementById('reset-modal').classList.replace('flex', 'hidden'));
+      document.getElementById('confirm-reset-btn').addEventListener('click', () => {
+        localStorage.removeItem(STORAGE_KEY);
+        localStorage.removeItem(IDEAS_STORAGE_KEY);
+        state = defaultState();
+        ideasData = { source: 'Mock-Daten', target_kw: null, base_location: null, suggestions: MOCK_SUGGESTIONS };
+        document.getElementById('reset-modal').classList.replace('flex', 'hidden');
+        renderWeeks();
+        showToast('Zurückgesetzt');
+      });
+
+      // Init
+      renderWeeks();
+      try {
+        const cached = localStorage.getItem(IDEAS_STORAGE_KEY);
+        if (cached) ideasData = JSON.parse(cached);
+      } catch (e) {}
+      fetchRemoteSuggestions(false);
+    })();
+  </script>
+</body>
+</html>
