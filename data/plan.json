@@ -1,31 +1,43 @@
 {
-  "current_location": "Rhein-Neckar",
-  "max_drive_hours": 3.5,
-  "rider_profile": "Flowtrails, Naturtrails mit leichten bis mittleren Sprüngen, Tagestouren oder Wochenendtrip",
+  "meta": {
+    "season_year": 2027,
+    "home_location": "Schriesheim",
+    "agent_model": "gemini-2.5-flash",
+    "last_updated": "2027-01-02T09:55:00+01:00"
+  },
+  "rider_profile": {
+    "default_bike": "Beides",
+    "max_drive_minutes": 90,
+    "max_elevation_m": 1200,
+    "trail_styles": ["Flowtrails", "Enduro", "Sprünge"],
+    "extra_notes": "Gerne mit Lift/Shuttle, eher trockene Trails, keine extremen Drops."
+  },
   "weeks": [
     {
-      "kw": "KW 10",
-      "label": "März (Woche 1)",
+      "kw": 12,
+      "date_range": "2027-03-22 bis 2027-03-28",
+      "month_index": 2,
+      "location": "Schriesheim",
+      "bike": "Auto",
+      "time_fit": "Halbtag",
+      "area": "",
+      "selected_suggestion_id": null,
       "status": "offen",
-      "selected_area": null,
-      "rating": null,
-      "rating_note": ""
+      "archived": false,
+      "notes": ""
     },
     {
-      "kw": "KW 11",
-      "label": "März (Woche 2)",
-      "status": "abgeschlossen",
-      "selected_area": "Bikepark Beerfelden",
-      "rating": 5,
-      "rating_note": "Super Flow, gute Sprünge, entspannte Atmosphäre"
-    },
-    {
-      "kw": "KW 12",
-      "label": "März (Woche 3)",
-      "status": "abgeschlossen",
-      "selected_area": "Steiler, verblockter Naturtrail XY",
-      "rating": 2,
-      "rating_note": "Zu technisch, zu wenig Flow"
+      "kw": 13,
+      "date_range": "2027-03-29 bis 2027-04-04",
+      "month_index": 2,
+      "location": "Schriesheim",
+      "bike": "Bio-MTB",
+      "time_fit": "Ganztag",
+      "area": "Flowtrail Stromberg",
+      "selected_suggestion_id": "sug-2",
+      "status": "geplant",
+      "archived": false,
+      "notes": "Früh losfahren, Parkplatz am Übungsparcours."
     }
   ]
 }
