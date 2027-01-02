@@ -34,6 +34,112 @@
         },
       },
     };
+    // === GitHub Actions Konfiguration anpassen ===
+const GH_CONFIG = {
+  owner: 'DEIN_GITHUB_USER',      // z. B. 'kaihuxel'
+  repo: 'DEIN_REPO_NAME',         // z. B. 'mtb-season-planner'
+  workflowFile: 'weekly-mtb.yml',
+  branch: 'main'
+};
+
+function getOrAskGitHubToken() {
+  let token = localStorage.getItem('mtb_gh_token');
+  if (!token) {
+    token = prompt(
+      'GitHub Fine-Grained Token eingeben (nur dieses Repo, Berechtigung: Actions -> Read & Write):'
+    );
+    if (token && token.trim()) {
+      localStorage.setItem('mtb_gh_token', token.trim());
+    }
+  }
+  return token ? token.trim() : null;
+}
+
+async function triggerGitHubAgent(targetKw, locationText) {
+  const btn = document.getElementById('run-agent-btn');
+  const spinner = document.getElementById('run-agent-spinner');
+  const label = document.getElementById('run-agent-label');
+  const logEl = document.getElementById('trigger-payload-log');
+
+  const token = getOrAskGitHubToken();
+  if (!token) return;
+
+  btn.disabled = true;
+  spinner?.classList.remove('hidden');
+  if (label) label.textContent = `Starte Agent für KW ${targetKw}...`;
+  if (logEl) {
+    logEl.classList.remove('hidden');
+    logEl.textContent = `> Sende workflow_dispatch für KW ${targetKw} (${locationText || 'Standard'})...`;
+  }
+
+  const payload = {
+    ref: GH_CONFIG.branch,
+    inputs: {
+      target_kw: String(targetKw),
+      location: String(locationText || '')
+    }
+  };
+
+  try {
+    const res = await fetch(
+      `https://api.github.com/repos/${GH_CONFIG.owner}/${GH_CONFIG.repo}/actions/workflows/${GH_CONFIG.workflowFile}/dispatches`,
+      {
+        method: 'POST',
+        headers: {
+          'Accept': 'application/vnd.github+json',
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+          'X-GitHub-Api-Version': '2022-11-28'
+        },
+        body: JSON.stringify(payload)
+      }
+    );
+
+    if (res.status === 204) {
+      if (logEl) {
+        logEl.textContent =
+          `✅ Workflow erfolgreich gestartet!\n` +
+          `KW: ${targetKw}\n` +
+          `Standort: ${locationText || '(aus plan.json)'}\n\n` +
+          `Warte ca. 30–60 Sek. und lade dann im Tab "Ideen" die neue suggestions.json.`;
+      }
+    } else if (res.status === 401 || res.status === 403) {
+      // Ungültiges Token entfernen, damit beim nächsten Klick neu gefragt wird
+      localStorage.removeItem('mtb_gh_token');
+      if (logEl) {
+        logEl.textContent = `❌ Auth-Fehler (${res.status}). Token wurde zurückgesetzt – bitte neu eingeben.`;
+      }
+    } else {
+      const errText = await res.text();
+      if (logEl) {
+        logEl.textContent = `❌ Fehler ${res.status}:\n${errText}`;
+      }
+    }
+  } catch (err) {
+    if (logEl) {
+      logEl.textContent = `❌ Netzwerkfehler:\n${err.message}`;
+    }
+  } finally {
+    btn.disabled = false;
+    spinner?.classList.add('hidden');
+    if (label) label.textContent = `Agent für KW ${targetKw} starten`;
+  }
+}
+
+// Event-Listener an den bestehenden Button hängen
+document.getElementById('run-agent-btn')?.addEventListener('click', () => {
+  const kwSelect = document.getElementById('trigger-kw-select');
+  const selectedKw = kwSelect ? kwSelect.value : '19';
+
+  // Versucht den Standort aus deiner geladenen Wochenliste oder dem Standard-Feld zu ziehen
+  const homeInput = document.getElementById('profile-home-location');
+  const summaryText = document.getElementById('trigger-kw-summary')?.innerText || '';
+  const matchLoc = summaryText.match(/Standort:\s*([^\n•]+)/i);
+  const location = matchLoc ? matchLoc[1].trim() : (homeInput?.value?.trim() || '');
+
+  triggerGitHubAgent(selectedKw, location);
+});
+
   </script>
   <style>
     * {
